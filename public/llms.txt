@@ -1,6 +1,6 @@
 # barato.si — barato, sí
 Ofertas y posibles errores de precio con evidencia. API JSON gratuita, sin autenticación.
-Actualización UTC: 2026-12-06T23:35:09.072Z. Programación: cada tres horas, a la hora en punto UTC.
+Actualización UTC: 2026-12-06T23:37:24.678Z. Programación: cada tres horas, a la hora en punto UTC.
 
 ## Endpoints
 https://barato.si/api/deals.json — versión 3, hasta 400 ofertas. Orden editorial: candidatos a error de precio primero, después profundidad de la rebaja, interés y enlaces directos, alternando tiendas y categorías; videojuegos al final (60 como máximo).
@@ -33,8 +33,8 @@ https://barato.si/feeds/categoria/bebes.xml — Bebés (1)
 https://barato.si/feeds/categoria/belleza.xml — Belleza (1)
 https://barato.si/feeds/categoria/software.xml — Software (1)
 https://barato.si/feeds/tienda/amazon.xml — Amazon (62)
-https://barato.si/feeds/tienda/steam.xml — Steam (31)
-https://barato.si/feeds/tienda/gog.xml — GOG (27)
+https://barato.si/feeds/tienda/steam.xml — Steam (41)
+https://barato.si/feeds/tienda/gog.xml — GOG (17)
 https://barato.si/feeds/tienda/walmart.xml — Walmart (7)
 https://barato.si/feeds/tienda/allbirds.xml — Allbirds (6)
 https://barato.si/feeds/tienda/cotopaxi.xml — Cotopaxi (6)
