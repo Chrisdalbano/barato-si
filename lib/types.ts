@@ -152,6 +152,16 @@ export interface Deal {
   series?: { d: string; p: number }[]
   /** Reader-facing topics this deal belongs to (lib/topics.ts). Absent when none. */
   topics?: DealTopic[]
+  /**
+   * v7 (2026-12-15): what the product is, as slugs of the fixed vocabulary in lib/tags.ts, most
+   * specific first, at most 4. Deterministic: the same title always gets the same tags. Absent when none.
+   */
+  tags?: string[]
+  /**
+   * v7: the title cleaned for reading (glued prices, coupon noise, doubled brand, "..." cut from
+   * the middle by the source). Only present when it differs from `title`, which stays verbatim.
+   */
+  cleanTitle?: string
 }
 
 /**
