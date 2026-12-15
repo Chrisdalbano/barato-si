@@ -102,6 +102,8 @@ export interface Deal {
     confidence: number
     /** One Spanish sentence a reader can act on. Never contains a URL. */
     note: string
+    /** v6: the same sentence in English. Absent on verdicts cached before v6. */
+    noteEn?: string
     model: string
   }
   /** Original syndicated item attribution, retained for sources whose terms require it (DealNews). */
@@ -137,7 +139,32 @@ export interface Deal {
   seenIn?: string[]
   /** DealNews staff pick flag. */
   staffPick?: boolean
+
+  // ---- v6 (2026-12-15). All optional: older archives still parse. ----
+
+  /** English twin of `errorSignals`, same length and order. The English pages never show Spanish evidence. */
+  errorSignalsEn?: string[]
+  /**
+   * Our own observed daily lows for this product, oldest first, today included, from the
+   * price ledger (same currency, same Shopify configuration). At most 30 points; absent
+   * with fewer than 2. A gap between days is a gap: nothing is interpolated.
+   */
+  series?: { d: string; p: number }[]
+  /** Reader-facing topics this deal belongs to (lib/topics.ts). Absent when none. */
+  topics?: DealTopic[]
 }
+
+/**
+ * v6 topics: the front page's tabs. Deterministic rules in lib/topics.ts, each with a one-line
+ * rule in es and en. A topic with no deals today is not offered.
+ *  - errores: errorScore >= 40
+ *  - liquidacion: the source says clearance / open box / closeout / last chance / final sale, in title or text
+ *  - minimos: at or below the lowest of >= 3 prior observed days in a series that moved >= 5 %
+ *  - mitad: 50 % or more under an OBSERVED or reported reference (never a seller's list price alone)
+ *  - menos-de-25: under 25 USD, not a game
+ *  - gratis: price 0
+ */
+export type DealTopic = 'errores' | 'liquidacion' | 'minimos' | 'mitad' | 'menos-de-25' | 'gratis'
 
 export type ReferenceKind = 'ledger' | 'cross-store' | 'curated' | 'source-previous' | 'list'
 
@@ -273,7 +300,7 @@ export interface WeekDeal {
   currency: string; category: string | null
 }
 /**
- * public/api/week.json, "La semana de Don Centavo": rebuilt every run from the last 7 UTC days of
+ * public/api/week.json, "La semana" / "The week": rebuilt every run from the last 7 UTC days of
  * published archives (today included), the price ledger and the oracle. Every list may be empty.
  */
 export interface WeekFile {
@@ -292,7 +319,7 @@ export interface WeekFile {
   /** Published at or below the lowest of >= 3 prior observed days, in a series that moved >= 5 %. */
   lows: { deal: WeekDeal; price: number; date: string; priorDays: number; priorLow: number; priorHigh: number }[]
   /** Candidates (errorScore >= 40) from the window's archives, re-scored by today's rules. `note`: the classifier's cached line, when one exists. */
-  errors: { deal: WeekDeal; date: string; price: number; errorScore: number; signals: string[]; note: string | null }[]
+  errors: { deal: WeekDeal; date: string; price: number; errorScore: number; signals: string[]; signalsEn?: string[]; note: string | null; noteEn?: string | null }[]
   forecast: {
     /** Today's predictions by verdict. */
     predictions: number; espera: number; compra: number; aprendiendo: number
@@ -303,8 +330,6 @@ export interface WeekFile {
     /** The oracle's cumulative scorecard once at least one prediction has resolved; null before. */
     scorecard: OracleScorecard | null
   }
-  /** Don Centavo's rule of the week (1-based n, rotates with the ISO week). */
-  rule: { n: number; es: string; en: string }
 }
 
 // ---- Files the job writes --------------------------------------------------
