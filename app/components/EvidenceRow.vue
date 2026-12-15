@@ -20,10 +20,9 @@ const depth = computed(() => { const v = depthOf(props.deal); return v !== null 
 const digits = computed(() => moneyDigits(props.deal.price, props.deal.reference?.price))
 const label = computed(() => props.kicker || (props.deal.flag === 'error-probable' || props.deal.errorScore >= 70 ? t.value.row.possibleError : t.value.row.suspicious))
 const history = computed(() => historyLine(props.deal.history, props.deal.currency, locale.value))
-// Signals and the model note are written by the pipeline in Spanish; mark them so.
-const dataLang = computed(() => (locale.value === 'es' ? undefined : 'es'))
-const ai = computed(() => (props.deal.ai?.note?.trim() ? props.deal.ai : undefined))
-const topSignal = computed(() => props.deal.errorSignals[0])
+const signals = computed(() => signalsOf(props.deal, locale.value))
+const aiNote = computed(() => aiNoteOf(props.deal, locale.value))
+const topSignal = computed(() => signals.value[0])
 const sources = computed(() => (props.deal.seenIn?.length ?? 0) >= 2 ? props.deal.seenIn!.map(sourceName).join(', ') : '')
 </script>
 
@@ -43,7 +42,7 @@ const sources = computed(() => (props.deal.seenIn?.length ?? 0) >= 2 ? props.dea
         <component :is="`h${headingLevel ?? 3}`" class="er__title">
           <a :href="href" :rel="rel" target="_blank">{{ deal.title }}</a>
         </component>
-        <p v-if="!full && topSignal" class="er__signal" :lang="dataLang">{{ topSignal }}</p>
+        <p v-if="!full && topSignal" class="er__signal">{{ topSignal }}</p>
         <OracleBadge :deal-id="deal.id" />
       </div>
 
@@ -76,26 +75,26 @@ const sources = computed(() => (props.deal.seenIn?.length ?? 0) >= 2 ? props.dea
           {{ t.seeAt(deal.store) }}<span class="sr-only">{{ t.opens(hostOf(href)) }}</span> <span aria-hidden="true">&rarr;</span>
         </a>
         <DealCredit :deal="deal" />
+        <SaveButton v-if="!seenOn" :deal="deal" />
         <ShareDeal :deal="deal" :on="shareOn ?? 'errors'" />
       </div>
     </div>
 
     <div v-if="full" class="er__more">
-      <div v-if="deal.errorSignals.length">
+      <div v-if="signals.length">
         <h5 class="er__sub">{{ t.row.signals }}</h5>
-        <ul class="er__lines" :lang="dataLang">
-          <li v-for="s in deal.errorSignals" :key="s">{{ s }}</li>
+        <ul class="er__lines">
+          <li v-for="s in signals" :key="s">{{ s }}</li>
         </ul>
       </div>
       <div class="er__aside">
-        <p v-if="ai" class="er__ai">
-          <span class="er__sub">{{ confidenceLabel(ai.confidence, locale) }}</span>
-          <span :lang="dataLang">{{ ai.note }}</span>
+        <p v-if="deal.ai && aiNote" class="er__ai">
+          <span class="er__sub">{{ confidenceLabel(deal.ai.confidence, locale) }}</span>
+          <span>{{ aiNote }}</span>
         </p>
         <p v-if="history" class="er__fact">{{ history.charAt(0).toUpperCase() + history.slice(1) }}.</p>
         <p v-if="sources" class="er__fact">{{ t.row.seenIn(sources) }}</p>
         <p v-if="deal.staffPick" class="er__fact">{{ t.row.staffPick }}</p>
-        <p v-if="dataLang && (deal.errorSignals.length || ai)" class="er__fact er__langnote">{{ t.dataInSpanish }}</p>
       </div>
     </div>
   </article>
@@ -122,7 +121,6 @@ const sources = computed(() => (props.deal.seenIn?.length ?? 0) >= 2 ? props.dea
 .er--debil .er__kicker .flag, .er--ninguna .er__kicker .flag { color: var(--fg-secondary); }
 .er__who { font-size: 0.8125rem; font-weight: 500; }
 .er__when { font-family: var(--font-mono); font-size: 0.75rem; color: var(--fg-muted); }
-.er__langnote { font-size: 0.75rem; color: var(--fg-muted); }
 .er__title { margin: 0; font-size: 1.0625rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .er__title a { color: var(--fg-primary); text-decoration: none; }
 .er__title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }

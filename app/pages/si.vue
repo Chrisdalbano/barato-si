@@ -81,7 +81,6 @@ const pct = (v: number) => formatShare(v, locale.value)
         <li>{{ t.si.how4 }}</li>
       </ol>
       <p class="si__caveat">{{ t.si.caveat }}</p>
-      <p class="si__lore">{{ t.lore.oracle }} <span aria-hidden="true">—</span> {{ t.lore.signature }}</p>
     </section>
 
     <section class="si__sec" aria-labelledby="si-score">
@@ -171,7 +170,6 @@ const pct = (v: number) => formatShare(v, locale.value)
 .si__steps li { counter-increment: step; display: grid; grid-template-columns: 2rem minmax(0, 1fr); padding: 8px 0; border-bottom: 1px solid var(--border); }
 .si__steps li::before { content: counter(step); font-family: var(--font-mono); font-size: 0.8125rem; color: var(--accent-lead); padding-top: 2px; }
 .si__caveat { margin: 0 0 8px; max-width: var(--container-max-prose); font-size: 0.875rem; color: var(--fg-secondary); }
-.si__lore { margin: 0; font-size: 0.8125rem; font-style: italic; color: var(--fg-muted); }
 
 .score { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 8px clamp(24px, 4vw, 56px); margin: 6px 0 8px; }
 .score div { display: grid; gap: 2px; }

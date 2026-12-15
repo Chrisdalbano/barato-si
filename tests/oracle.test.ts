@@ -228,7 +228,7 @@ describe('outputs', () => {
       expect(JSON.parse(await readFile(join(root, 'api/oracle.json'), 'utf8')).predictions).toEqual([])
       const map = await readFile(join(root, 'sitemap.xml'), 'utf8')
       expect(map).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"')
-      for (const loc of ['en/', 'en/errores/', 'en/archivo/', 'en/api/', 'si/', 'en/si/', 'privacidad/', 'en/privacy/']) expect(map).toContain(`<loc>https://barato.si/${loc}</loc>`)
+      for (const loc of ['en/', 'en/price-errors/', 'en/archive/', 'en/api/', 'si/', 'en/si/', 'privacidad/', 'en/privacy/']) expect(map).toContain(`<loc>https://barato.si/${loc}</loc>`)
       expect(map).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://barato.si/en/si/"/>')
       expect(map).toContain('https://barato.si/errors.xml')
       const llms = await readFile(join(root, 'llms.txt'), 'utf8')
@@ -237,7 +237,7 @@ describe('outputs', () => {
   })
   it('keeps the sitemap well formed: every url has es, en and x-default alternates', () => {
     const map = sitemap(now.toISOString())
-    expect(map.match(/<url>/g)).toHaveLength(34) // 18 pages + 10 guide pages + 6 files
-    expect(map.match(/hreflang="x-default"/g)).toHaveLength(28)
+    expect(map.match(/<url>/g)).toHaveLength(39) // 20 pages + 10 guide pages + 9 files
+    expect(map.match(/hreflang="x-default"/g)).toHaveLength(30)
   })
 })

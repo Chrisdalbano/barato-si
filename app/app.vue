@@ -8,11 +8,18 @@ const cfg = useRuntimeConfig().public
 const nav = computed(() => [
   { to: lp('/'), label: t.value.nav.today },
   { to: lp('/errores'), label: t.value.nav.errors },
-  { to: lp('/si'), label: t.value.nav.si },
+  { to: lp('/tiendas'), label: t.value.nav.stores },
   { to: lp('/semana'), label: t.value.nav.week },
-  { to: lp('/archivo'), label: t.value.nav.archive },
-  { to: lp('/api'), label: t.value.nav.api },
 ])
+// Saved finds live in this browser: read once after mount, and again when another
+// tab changes them. The count appears only when there is something behind it.
+const saved = useSaved()
+const onStorage = (e: StorageEvent) => { if (e.key === saved.key || e.key === null) saved.read() }
+onMounted(() => { saved.read(); window.addEventListener('storage', onStorage) })
+onUnmounted(() => window.removeEventListener('storage', onStorage))
+const feeds = computed(() => (locale.value === 'en'
+  ? { day: '/en/feed.xml', errors: '/en/errors.xml', week: '/en/week.xml' }
+  : { day: '/feed.xml', errors: '/errors.xml', week: '/semana.xml' }))
 const here = computed(() => route.path.replace(/\/+$/, '') || '/')
 const other = computed(() => localePath(here.value, locale.value === 'es' ? 'en' : 'es'))
 
@@ -31,6 +38,11 @@ const guides = computed(() => guideList(locale.value))
 
 useHead(() => ({
   htmlAttrs: { lang: locale.value },
+  link: [
+    { key: 'rss-day', rel: 'alternate', type: 'application/rss+xml', title: 'barato.si', href: `https://barato.si${feeds.value.day}` },
+    { key: 'rss-errors', rel: 'alternate', type: 'application/rss+xml', title: `barato.si · ${t.value.nav.errors}`, href: `https://barato.si${feeds.value.errors}` },
+    { key: 'rss-week', rel: 'alternate', type: 'application/rss+xml', title: `barato.si · ${t.value.nav.week}`, href: `https://barato.si${feeds.value.week}` },
+  ],
   script: adsOn.value
     ? [{ key: 'adsense', src: `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsClient.value}`, async: true, crossorigin: 'anonymous' }]
     : [],
@@ -55,7 +67,7 @@ useHead(() => ({
             v-for="n in nav" :key="n.to" :to="n.to" class="top__link"
             :aria-current="here === n.to ? 'page' : undefined"
           >{{ n.label }}</NuxtLink>
-          <a href="/feed.xml" class="top__link">{{ t.nav.rss }}</a>
+          <NuxtLink :to="lp('/guardadas')" class="top__link" :aria-current="here === lp('/guardadas') ? 'page' : undefined">{{ t.nav.saved }}<span v-if="saved.list.value.length" class="top__n">{{ saved.list.value.length }}</span></NuxtLink>
           <!-- A plain link on purpose: /en is an alias of the same page, and the router
                would treat a client-side push to it as a duplicate and stay put. -->
           <a :href="other" class="top__link top__lang" :hreflang="t.switchTo.hreflang" :lang="t.switchTo.hreflang" :title="t.switchTo.title">{{ t.switchTo.label }}</a>
@@ -78,10 +90,12 @@ useHead(() => ({
         </div>
         <div class="foot__side">
           <p class="foot__links">
-            <a href="/api/deals.json">deals.json</a>
-            <a href="/feed.xml">RSS</a>
-            <a href="/errors.xml">{{ t.footer.errorsRss }}</a>
-            <a href="/semana.xml">{{ t.footer.weekRss }}</a>
+            <NuxtLink :to="lp('/archivo')">{{ t.nav.archive }}</NuxtLink>
+            <NuxtLink :to="lp('/si')">{{ t.nav.si }}</NuxtLink>
+            <NuxtLink :to="lp('/api')">{{ t.nav.api }}</NuxtLink>
+            <a :href="feeds.day">RSS</a>
+            <a :href="feeds.errors">{{ t.footer.errorsRss }}</a>
+            <a :href="feeds.week">{{ t.footer.weekRss }}</a>
             <a href="/llms.txt">llms.txt</a>
             <NuxtLink :to="lp('/privacidad')">{{ t.footer.privacy }}</NuxtLink>
           </p>
@@ -134,6 +148,7 @@ main { flex: 1; min-height: 100dvh; }
 .top__link { font-size: 0.875rem; font-weight: 500; color: var(--fg-primary); text-decoration: none; padding: 4px 0; border-bottom: 1px solid transparent; white-space: nowrap; }
 .top__link:hover { border-bottom-color: var(--fg-primary); }
 .top__link[aria-current="page"] { color: var(--accent-lead); border-bottom-color: var(--accent-lead); }
+.top__n { margin-left: 0.35em; color: var(--accent-lead); font-variant-numeric: tabular-nums; }
 .top__lang { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; color: var(--fg-secondary); padding-left: clamp(12px, 2vw, 20px); border-left: 1px solid var(--border-strong); border-bottom: 0; }
 .top__lang:hover { color: var(--link-fg); border-bottom: 0; }
 
@@ -157,13 +172,14 @@ main { flex: 1; min-height: 100dvh; }
 
 @media (max-width: 900px) { .brand__tag { display: none; } }
 @media (max-width: 640px) {
-  .top__inner { flex-wrap: wrap; padding-top: 6px; padding-bottom: 0; min-height: 0; }
+  .top__inner { position: relative; flex-wrap: wrap; padding-top: 6px; padding-bottom: 0; min-height: 0; }
   .top__brand { min-height: 32px; }
   /* Second row: the sections, scrolling sideways if they ever outgrow a phone. */
-  .top__nav { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; gap: 18px; padding-bottom: 2px; }
+  .top__nav { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; gap: 14px; padding-bottom: 2px; }
   .top__nav::-webkit-scrollbar { display: none; }
   .top__link { padding: 8px 0; }
-  .top__lang { margin-left: auto; }
+  /* On the brand row, so the language switch never scrolls out of sight. */
+  .top__lang { position: absolute; top: 6px; right: var(--gutter); min-width: 44px; padding: 8px 0; border-left: 0; text-align: right; }
   .foot__inner { grid-template-columns: 1fr; }
 }
 </style>

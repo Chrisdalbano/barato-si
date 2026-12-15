@@ -1,8 +1,9 @@
+import { topicsOf } from '../lib/topics.ts'
 import { categorize } from '../lib/categorize.ts'
 import { productKey, brandOf, isDirect } from '../lib/identity.ts'
 import { emptyLedger, mergeLedger, ledgerHistory } from '../lib/ledger.ts'
 import { resolveReference, type CuratedPrice } from '../lib/reference.ts'
-import { applyGate, diversify, isGame, rankValue } from '../lib/interest.ts'
+import { applyGate, diversify, isGame, rankValue, shallowLedgerCut } from '../lib/interest.ts'
 import type { Deal, DealsFile, SourceOutcome, PriceLedger } from '../lib/types.ts'
 import { normalizeSource, type Source } from '../lib/normalize.ts'
 import { dedupe } from '../lib/dedupe.ts'
@@ -104,7 +105,8 @@ export async function collect(sources: Source[], read: (source: Source, context?
     })
     const fresh = [...deals]
     const ledger = options.ledger || emptyLedger(now)
-    options.onLedger?.(mergeLedger(ledger, fresh, now))
+    const merged = mergeLedger(ledger, fresh, now)
+    options.onLedger?.(merged)
     carryOver(outcomes, deals, options.latest, now, options.reuseWindow ?? 14 * 3600000)
     const old = new Map(previous.map(d => [d.id, d]))
     const seenIn = new Map<string, Set<string>>()
@@ -132,6 +134,17 @@ export async function collect(sources: Source[], read: (source: Source, context?
     const all = await verifyCandidates(dedupe(classified.deals.map(d => ({ ...d, ...scoreDeal(d, now) }))), read, now, runSignal)
     options.onCollected?.(fresh)
     const { kept, gate } = applyGate(all, now)
+    const today = now.toISOString().slice(0, 10)
+    for (const d of kept) {
+      // Rebuild even on carry-over. Only the fresh collection entered today's ledger.
+      delete d.series
+      delete d.topics
+      const key = d.productKey!, entry = merged.products[key]
+      const rows = entry?.currency === d.currency && (!key.startsWith('shopify:') || entry.title === d.title) ? entry.series : []
+      if (rows.length >= 2) d.series = rows.slice(-30).map(({ d, p }) => ({ d, p }))
+      const topics = topicsOf(d, rows.filter(row => row.d < today))
+      if (topics.length) d.topics = topics
+    }
     const ordered = balanceRanking(kept, now)
     const games = ordered.filter(isGame).slice(0, GAMES_CAP)
     const ranked = [...ordered.filter(d => !isGame(d)).slice(0, PUBLICATION_CAP - games.length), ...games]
@@ -157,5 +170,6 @@ export function balanceRanking(ranked: Deal[], now = new Date()): Deal[] {
   const byValue = (a: Deal, b: Deal) => Number(!!b.direct) - Number(!!a.direct) || value.get(b.id)! - value.get(a.id)! || b.score - a.score || a.id.localeCompare(b.id)
   const rest = ranked.filter(d => !candidate(d) && !isGame(d)).sort(byValue)
   const games = ranked.filter(isGame).sort(byValue)
-  return [...lead, ...diversify(rest), ...games]
+  // Keep shallow observed cuts out of the lead even after direct-link and variety boosts.
+  return [...lead, ...diversify(rest.filter(d => !shallowLedgerCut(d))), ...rest.filter(shallowLedgerCut), ...games]
 }

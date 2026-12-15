@@ -1,22 +1,20 @@
 // English. Translated in spirit, same dry voice. The brand stays "barato, sí."
 import type { Dict } from './es'
 
-import { HOUSE_RULES_EN } from '../../lib/don-centavo'
 
 export const en: Dict = {
   lang: 'en',
   skip: 'Skip to content',
   brandAria: 'barato.si, home',
-  brandTag: 'price index and price-error hunter',
+  brandTag: 'hidden markdowns at US stores',
   navAria: 'Sections',
-  nav: { today: 'Today', errors: 'Errors', si: '.si', week: 'Week', archive: 'Archive', api: 'API', rss: 'RSS' },
+  nav: { today: 'Today', errors: 'Price errors', stores: 'Stores', saved: 'Saved', si: 'Wait or buy?', week: 'This week', archive: 'Archive', api: 'API', rss: 'RSS' },
   switchTo: { label: 'ES', title: 'Leer esta página en español', hreflang: 'es' },
   seeAt: (store: string) => `See at ${store}`,
   opens: (host: string) => ` (opens ${host})`,
   via: 'via',
   passesThrough: (host: string) => `goes through ${host}`,
   adLabel: 'Ad',
-  dataInSpanish: 'The evidence lines come from the index in Spanish.',
 
   callout: {
     lead: 'barato = cheap, in Spanish. barato.si = cheap as f***, yes.',
@@ -36,7 +34,53 @@ export const en: Dict = {
     affiliate: 'As an Amazon Associate, barato.si earns from qualifying purchases. Only some Amazon links carry the tag, and your price does not change.',
   },
 
-  masthead: { lede: "Today's prices against what each product usually costs. An index, not a store." },
+  masthead: {
+    title: 'Hidden markdowns and price errors at US stores',
+    lede: 'Each price is checked against what the product cost before, when we have seen it. When all we have is the seller\'s word, the card says so.',
+    updated: 'Updated',
+    finds: (n: string) => `${n} finds today`,
+  },
+
+  topics: {
+    aria: 'Kinds of finds',
+    all: 'All finds',
+    title: (name: string) => `${name}, today`,
+    eyebrow: 'Finds',
+    seoTitle: (name: string) => `${name} today at US stores · barato.si`,
+    seoDesc: (n: number, rule: string) => `${n === 1 ? '1 find' : `${n} finds`} today at US stores. ${rule}`,
+  },
+
+  card: {
+    was: 'was',
+    save: (amount: string) => `Save ${amount}`,
+    seen: (days: number, low: string, high: string) => `Seen on ${days} days, between ${low} and ${high}`,
+    lowest: 'Lowest we have seen',
+  },
+
+  saved: {
+    title: 'Saved finds',
+    lede: 'Kept in this browser only. No account, and nothing is sent to us.',
+    add: (title: string) => `Save: ${title}`,
+    remove: (title: string) => `Remove from saved: ${title}`,
+    empty: 'Nothing saved yet.',
+    emptyBody: 'Use the bookmark on any find and it stays here, with the price it had that day.',
+    back: "See today's finds",
+    savedAt: (price: string, day: string) => `${price} when you saved it, ${day}`,
+    same: 'Same price today',
+    down: (amount: string) => `${amount} cheaper than when you saved it`,
+    up: (amount: string) => `${amount} more than when you saved it`,
+    gone: 'Not in today\'s list. The price may have changed: check at the store.',
+    removeShort: 'Remove',
+    blocked: 'This browser does not let the site store anything, so saved finds will be lost when you close it.',
+  },
+
+  stores: {
+    title: 'Stores with finds today',
+    lede: (n: number) => `${n} stores have at least one find that passed the filter today.`,
+    deepest: (pct: string) => `up to ${pct}`,
+    finds: ['find', 'finds'],
+    cats: 'By category',
+  },
 
   strip: {
     errors: ['possible price error', 'possible price errors'],
@@ -62,7 +106,7 @@ export const en: Dict = {
     price: 'Price',
     reference: 'Reference',
     none: 'None',
-    depth: 'Depth',
+    depth: 'Cut',
     error: 'Error',
     signals: 'Error signals, strongest first',
     seenIn: (list: string) => `Seen in ${list}.`,
@@ -73,7 +117,7 @@ export const en: Dict = {
   meter: { label: 'Error', aria: 'Likelihood of a price error, heuristic', of: (v: number) => `${v} of 100` },
 
   explorer: {
-    title: 'Offers',
+    title: "Today's finds",
     searchSr: 'Search by product or brand',
     searchPh: 'Search product or brand',
     sort: 'Sort',
@@ -81,25 +125,24 @@ export const en: Dict = {
     table: 'Table',
     grid: 'Grid',
     filters: 'Filters',
-    middlemen: 'Include middleman links',
-    directNow: 'Right now, direct store links only.',
+    middlemen: 'Include finds without a direct store link',
     middleNote: 'Some links pass through the source before reaching the store.',
-    confirm: 'Each price is what the source published, as long ago as shown: confirm it at the store.',
+    confirm: 'Prices are as old as each card says. Check at the store before you buy.',
     showMore: (n: number) => `Show ${n} more`,
     of: 'of',
     nothing: 'Nothing with these filters.',
     reset: 'Clear all',
-    noMore: 'No more offers with this selection.',
+    noMore: 'No more finds with this selection.',
     dayNothing: 'Nothing was truly cheap that day.',
-    legend: 'Cut:',
-    legendClaim: "dashed outline: per the seller's list price, unverified.",
+    legend: 'Solid tag: below a price someone observed.',
+    legendClaim: "Dashed tag: below the seller's own list price, unverified.",
   },
 
   table: {
     caption: 'Offers. The headers sort the table.',
     product: 'Product', brand: 'Brand', store: 'Store', price: 'Price', reference: 'Reference',
-    depth: 'Depth', error: 'Error', interest: 'Int.', age: 'Age', link: 'Link',
-    depthFull: 'Depth against the reference', interestFull: 'Interest',
+    depth: 'Cut', error: 'Error', interest: 'Int.', age: 'Age', link: 'Link',
+    depthFull: 'Cut against the reference price', interestFull: 'Interest',
     staffPick: "editors' pick",
     sources: (n: number) => `${n} sources`,
   },
@@ -119,9 +162,9 @@ export const en: Dict = {
     to: 'Up to',
     noLimit: 'No limit',
     priceHint: 'USD, EUR and GBP, no conversion. Other currencies are not limited.',
-    minDepth: 'Minimum depth against the reference',
+    minDepth: 'Minimum cut',
     anyF: 'Any',
-    evidence: 'Evidence behind the reference price',
+    evidence: 'What the cut is measured against',
     minInterest: 'Minimum interest',
     anyM: 'Any',
     errorLevel: 'Error level',
@@ -149,7 +192,7 @@ export const en: Dict = {
   teaser: {
     eyebrow: 'For scripts and agents',
     title: 'The same data, in JSON.',
-    body: 'Everything you see here comes from a static file anyone can read. No key, no sign-up. It is rebuilt every three hours.',
+    body: 'Everything you see here comes from a static file anyone can read. No key, no sign-up. It is rebuilt several times a day.',
     more: 'API documentation',
   },
 
@@ -162,7 +205,7 @@ export const en: Dict = {
 
   home: {
     calmBig: 'Nothing truly cheap today.',
-    calmBody: 'No offer passed the filter, or the sources did not answer. We do not fill the gap with old offers. The index updates every three hours. See also the',
+    calmBody: 'No offer passed the filter, or the sources did not answer. We do not fill the gap with old offers. The index updates several times a day. See also the',
     calmArchive: 'archive',
     failBig: "We could not read today's list.",
     failBody: 'Try again in a while, or open',
@@ -181,17 +224,6 @@ export const en: Dict = {
     region: (title: string) => `Carousel: ${title}`,
   },
 
-  lore: {
-    eyebrow: 'House rules',
-    rule: (n: number) => `Rule no. ${n}`,
-    signature: 'Don Centavo',
-    intro: 'Don Centavo does not exist. His rules do, and this index keeps them.',
-    // One list for the site and the weekly digest's RSS (lib/don-centavo.ts).
-    rules: HOUSE_RULES_EN,
-    oracle: 'Don Centavo does not trust predictions. That is why this one grades itself.',
-    errorsEmpty: 'A Don Centavo rule: a day without errors is data too.',
-  },
-
   errors: {
     eyebrow: 'Price errors',
     title: 'Price errors',
@@ -199,7 +231,7 @@ export const en: Dict = {
     warn: 'Stores often cancel price errors. The scores are heuristics: they tell you where to look and confirm nothing. Check at the store before you buy.',
     suspects: ['suspicious price', 'suspicious prices'],
     updated: 'Updated',
-    every3h: 'Every three hours.',
+    every3h: 'Several times a day.',
     listSr: 'Suspicious prices',
     level: 'Error level',
     evidence: 'Evidence',
@@ -294,10 +326,10 @@ export const en: Dict = {
       { h: 'Analytics', p: ['We use Mouseflow to see how the page is used: clicks, scrolling and pointer movement, in aggregate. Mouseflow may set its own cookies. Its policy is at mouseflow.com.'] },
       { h: 'Advertising', p: ['When ads are on, Google AdSense serves them and may use cookies to choose and measure ads. They are labelled "Ad". You can manage this in Google\'s ad settings.'] },
       { h: 'Affiliate links', p: ['When the affiliate program is on, some Amazon links carry our tag. If you buy, Amazon may pay us a commission. Your price is the same, and we never replace someone else\'s tag.'] },
-      { h: 'In your browser', p: ['If you dismiss the language note, we keep that choice in your browser\'s local storage. Nothing else.'] },
+      { h: 'In your browser', p: ['If you dismiss the language note or save a find, we keep that in your browser\'s local storage. It is never sent to us, and clearing the site data erases it.'] },
       { h: 'Who', p: ['barato.si is a project of Formship LLC. For anything about this site, get in touch through formship.io.'] },
     ],
-    updated: 'Updated November 4, 2026.',
+    updated: 'Updated December 15, 2026.',
   },
 
   landing: {
@@ -305,17 +337,17 @@ export const en: Dict = {
     storeEyebrow: 'Store',
     catTitle: (label: string) => `${label}, today`,
     storeTitle: (name: string) => `${name}, today`,
-    lede: (n: number, day: string) => `${n === 1 ? '1 deal' : `${n} deals`} from ${day}, each against what the product usually costs, with the evidence in view. Updated every three hours.`,
+    lede: (n: number, day: string) => `${n === 1 ? '1 deal' : `${n} deals`} from ${day}, each against what the product usually costs, with the evidence in view. Updated several times a day.`,
     seoCatTitle: (label: string) => `${label} deals today: prices and possible price errors · barato.si`,
     seoCatDesc: (label: string, n: number, intro?: string | null) => (n === 0
-      ? `No ${label.toLocaleLowerCase('en')} deals on barato.si today. We do not fill the page with old deals. Updated every three hours.`
+      ? `No ${label.toLocaleLowerCase('en')} deals on barato.si today. We do not fill the page with old deals. Updated several times a day.`
       : intro
-        ? `${n === 1 ? '1 deal' : `${n} deals`} on ${label.toLocaleLowerCase('en')} today at US stores. ${intro} Updated every three hours.`
-        : `${n === 1 ? '1 deal' : `${n} deals`} on ${label.toLocaleLowerCase('en')} today at US stores, each against what it usually costs, with the evidence in view. No accounts, updated every three hours.`),
+        ? `${n === 1 ? '1 deal' : `${n} deals`} on ${label.toLocaleLowerCase('en')} today at US stores. ${intro} Updated several times a day.`
+        : `${n === 1 ? '1 deal' : `${n} deals`} on ${label.toLocaleLowerCase('en')} today at US stores, each against what it usually costs, with the evidence in view. No accounts, updated several times a day.`),
     seoStoreTitle: (name: string) => `${name} deals today and possible price errors · barato.si`,
     seoStoreDesc: (name: string, n: number) => (n === 0
-      ? `No deals at ${name} on barato.si today. We do not fill the page with old deals. Updated every three hours.`
-      : `${n === 1 ? '1 deal' : `${n} deals`} at ${name} today, each against what the product usually costs, with the evidence in view. Updated every three hours.`),
+      ? `No deals at ${name} on barato.si today. We do not fill the page with old deals. Updated several times a day.`
+      : `${n === 1 ? '1 deal' : `${n} deals`} at ${name} today, each against what the product usually costs, with the evidence in view. Updated several times a day.`),
     listName: (label: string, day: string) => `${label}: deals for ${day} on barato.si`,
     empty: 'Nothing left on this page today. We do not fill it with old deals.',
     back: "All of today's deals",
@@ -348,17 +380,10 @@ export const en: Dict = {
   week: {
     eyebrow: 'The week',
     rss: 'RSS for the week',
-    rssNote: 'One item per week, refreshed with the index every three hours.',
+    rssNote: 'One item per week, refreshed with the index several times a day.',
     missing: 'The weekly digest has not been published yet. It is rebuilt with every refresh of the index.',
     updated: 'Rebuilt',
     signals: 'Signals',
-  },
-
-  next: {
-    lead: (time: string) => `Next refresh around ${time}.`,
-    late: (time: string) => `The ${time} refresh is running late.`,
-    local: 'your time',
-    week: "Don Centavo's week",
   },
 
   advertise: {
@@ -378,7 +403,7 @@ export const en: Dict = {
     pages: 'Pages in each language',
     landing: 'Of which category or store pages',
     refresh: 'Refresh',
-    every3h: 'Every three hours',
+    every3h: 'Several times a day',
     updated: 'Latest',
     feeds: 'Also as',
     payTitle: 'How to pay',
@@ -393,7 +418,7 @@ export const en: Dict = {
   hub: {
     eyebrow: 'Black Friday and Cyber Monday',
     title: 'Black Friday and Cyber Monday',
-    lede: "This is not a separate list. These are today's offers from the index, the same as the front page, in a different order: possible price errors first, then the deepest cuts with a reference, then the categories with deals today. Updated every three hours.",
+    lede: "This is not a separate list. These are today's offers from the index, the same as the front page, in a different order: possible price errors first, then the deepest cuts with a reference, then the categories with deals today. Updated several times a day.",
     updated: 'Updated',
     errorsTitle: 'Possible price errors',
     errorsNote: "Today's offers with 40 error points or more, best evidence first. Stores often cancel price errors: check before you count on one.",
@@ -423,15 +448,17 @@ export const en: Dict = {
   },
 
   seo: {
-    home: { title: 'barato, sí. A price index and price-error hunter · barato.si', description: "Today's US prices against what each product usually costs, with the evidence in view, plus possible price errors. Also as free JSON and RSS, no key needed." },
+    home: { title: 'Hidden markdowns and price errors at US stores · barato.si', description: "Today's deepest markdowns, clearance and possible price errors at US stores, each checked against what the product cost before. Free, no account." },
     errores: { title: 'Price errors · barato.si', description: "Today's prices that look like a store's mistake, with the evidence and the signals behind each one. An automatic guess, never a confirmation." },
     archivo: { title: 'Archive · barato.si', description: 'What was cheap: earlier days on barato.si, exactly as published. The last 30 days are kept.' },
-    api: { title: 'API · barato.si', description: "A free JSON and RSS API with the day's prices, their reference and possible price errors. No key. Updated every three hours." },
+    api: { title: 'API · barato.si', description: "A free JSON and RSS API with the day's prices, their reference and possible price errors. No key. Updated several times a day." },
     si: { title: 'Wait or buy? .si for superintelligence · barato.si', description: 'An experimental model estimates from price history whether a better price is coming soon, and publishes its own grade: Brier score against a baseline, and calibration.' },
     privacidad: { title: 'Privacy · barato.si', description: 'What data barato.si uses: analytics, and advertising and affiliate links when they are on. No accounts.' },
-    semana: { title: "Don Centavo's week: drops, lows and errors · barato.si", description: 'The last seven days of barato.si on one page: observed price drops, recorded lows, reviewed possible errors and what the model learned. Also as RSS.' },
+    semana: { title: "The week: drops, lows and errors · barato.si", description: 'The last seven days of barato.si on one page: observed price drops, recorded lows, reviewed possible errors and what the model learned. Also as RSS.' },
     anunciate: { title: 'Advertise on barato.si', description: 'One sponsored line under the error board, 7 days, $10. Reviewed before it goes up, refunded if declined. No traffic numbers.' },
     blackFriday: { title: "Black Friday and Cyber Monday: today's price errors and cuts · barato.si", description: "Black Friday and Cyber Monday on barato.si: today's offers at US stores, possible price errors first and every cut against what the product usually costs. No countdowns, no filler." },
+    guardadas: { title: 'Saved finds · barato.si', description: 'The finds you saved on barato.si, kept in your browser only.' },
+    tiendas: { title: 'US stores with deals today · barato.si', description: 'Every US store with at least one find on barato.si today, and how deep its best cut goes.' },
     ogLocale: 'en_US',
     ogAlt: 'barato, sí. A price index and possible price errors, on the web, in JSON and in RSS.',
     ogImage: 'https://barato.si/og-en.png',

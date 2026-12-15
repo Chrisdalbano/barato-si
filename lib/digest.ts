@@ -1,4 +1,4 @@
-// "La semana de Don Centavo": the weekly digest, rebuilt on every run from the last 7 UTC days of
+// "La semana": the weekly digest, rebuilt on every run from the last 7 UTC days of
 // published archives (today included), the price ledger, the oracle and its log. Pure and
 // deterministic. The copy is templated here, in both languages, so the RSS item (/semana.xml)
 // and the page (/semana, /en/week) say the same thing in the same words. No model writes it.
@@ -11,7 +11,6 @@ import type { OracleLog } from './oracle.ts'
 import type { ClassifyCache } from './classify.ts'
 import { productKey } from './identity.ts'
 import { recentCandidates } from './error-feed.ts'
-import { HOUSE_RULES_EN, HOUSE_RULES_ES } from './don-centavo.ts'
 
 export const WEEK_DAYS = 7
 /** A drop counts at 10 % or more against the previous observed day: the home carousel's rule too. */
@@ -117,9 +116,15 @@ export function buildWeek(input: DigestInput): WeekFile {
   const errors: WeekFile['errors'] = recentCandidates(days.map(([date, deals]) => ({ date, deals })), tomorrow)
     .filter(r => r.date >= from)
     .map(({ date, deal }) => {
-      const raw = deal.ai?.note || input.cache?.[deal.id]?.ai?.note || ''
-      const note = raw.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX)
-      return { deal: weekDeal(deal), date, price: deal.price, errorScore: deal.errorScore, signals: deal.errorSignals.slice(0, 3), note: note || null }
+      const cached = input.cache?.[deal.id]
+      const ai = deal.ai ?? (cached?.price === deal.price ? cached.ai : undefined)
+      const clean = (s?: string) => s?.replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX) || null
+      return {
+        deal: weekDeal(deal), date, price: deal.price, errorScore: deal.errorScore,
+        signals: deal.errorSignals.slice(0, 3), note: clean(ai?.note),
+        ...(deal.errorSignalsEn ? { signalsEn: deal.errorSignalsEn.slice(0, 3) } : {}),
+        ...(ai?.noteEn ? { noteEn: clean(ai.noteEn) } : {}),
+      }
     })
 
   // What the forecast learned: today's verdicts, this week's log activity, the scorecard once graded.
@@ -138,13 +143,11 @@ export function buildWeek(input: DigestInput): WeekFile {
   }
 
   const week = isoWeek(to)
-  const n = (Number(week.slice(-2)) % HOUSE_RULES_ES.length)
   return {
     version: 1, generatedAt: input.now.toISOString(), from, to, isoWeek: week,
     days: days.length, products: latest.size,
     drops: drops.slice(0, LIST_MAX), lows: lows.slice(0, LIST_MAX), errors: errors.slice(0, LIST_MAX),
     forecast,
-    rule: { n: n + 1, es: HOUSE_RULES_ES[n]!, en: HOUSE_RULES_EN[n]! },
   }
 }
 
@@ -173,8 +176,6 @@ export interface WeekCopy {
   lows: { title: string; note: string; empty: string }
   errors: { title: string; note: string; empty: string; notePrefix: string }
   forecast: { title: string; lines: string[] }
-  rule: string
-  signature: string
 }
 
 /** Every sentence of the digest in one language. Data-dependent, so it is a function of the file. */
@@ -211,7 +212,7 @@ export function weekCopy(w: WeekFile, loc: Loc): WeekCopy {
   }
 
   return {
-    title: es ? 'La semana de Don Centavo' : "Don Centavo's week",
+    title: es ? 'La semana' : 'The week',
     range,
     lede: es
       ? `Los últimos siete días de barato.si en una página: lo que bajó de verdad, lo que tocó su mínimo, los posibles errores y lo que aprendió el modelo. ${plural(w.products, 'producto publicado', 'productos publicados', loc)} en ${plural(w.days, 'día', 'días', loc)}. Todo sale de precios que observamos; nada se rellena.`
@@ -231,11 +232,9 @@ export function weekCopy(w: WeekFile, loc: Loc): WeekCopy {
       title: es ? 'Posibles errores de la semana' : 'Possible errors this week',
       note: es ? 'Candidatos de 40 puntos o más en los archivos de la semana, vueltos a puntuar hoy con las reglas de hoy. Lo más probable es que ya no estén a ese precio.' : 'Candidates at 40 points or more in this week\'s archives, re-scored today with today\'s rules. Most likely they are no longer at that price.',
       empty: es ? 'Ningún candidato de la semana aguanta la revisión con las reglas de hoy.' : 'No candidate from this week survives review under today\'s rules.',
-      notePrefix: es ? 'Nota del clasificador' : 'Classifier note (in Spanish)',
+      notePrefix: es ? 'Nota del clasificador' : 'Classifier note',
     },
     forecast: { title: es ? 'Lo que aprendió el modelo' : 'What the model learned', lines },
-    rule: es ? `Regla n.º ${w.rule.n}: ${w.rule.es}` : `Rule no. ${w.rule.n}: ${w.rule.en}`,
-    signature: 'Don Centavo',
   }
 }
 
@@ -285,8 +284,11 @@ export function weekText(w: WeekFile, loc: Loc): string {
     ...(c.thin ? [c.thin] : []),
     section(c.drops.title, w.drops.map(x => dropLine(x, loc)), c.drops.empty),
     section(c.lows.title, w.lows.map(x => lowLine(x, loc)), c.lows.empty),
-    section(c.errors.title, w.errors.map(x => errorLine(x, loc) + (x.note ? (loc === 'es' ? ` ${c.errors.notePrefix}: «${x.note}»` : ` ${c.errors.notePrefix}: "${x.note}"`) : '')), c.errors.empty),
+    section(c.errors.title, w.errors.map(x => {
+      const signals = loc === 'es' ? x.signals : x.signalsEn
+      const note = loc === 'es' ? x.note : x.noteEn
+      return [errorLine(x, loc), ...(signals ?? []), note && !signals?.includes(note) ? `${c.errors.notePrefix}: ${note}` : ''].filter(Boolean).join(' ')
+    }), c.errors.empty),
     [c.forecast.title + '.', ...c.forecast.lines].join(' '),
-    `${c.rule} (${c.signature})`,
   ].join('\n\n')
 }

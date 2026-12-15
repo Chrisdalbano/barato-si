@@ -8,6 +8,10 @@ const props = defineProps<{ deal: DealView; now: number }>()
 const strength = computed(() => strengthOf(props.deal))
 const digits = computed(() => moneyDigits(props.deal.price, props.deal.reference?.price))
 const depth = computed(() => { const v = depthOf(props.deal); return v !== null && v > 0 ? v : null })
+// A saving is only claimed against a price somebody observed. Against the seller's
+// own list price the card shows the figure and says who set it, nothing more.
+const usual = computed(() => (props.deal.reference && props.deal.reference.price > props.deal.price ? props.deal.reference.price : null))
+const saving = computed(() => (usual.value !== null && strength.value !== 'debil' ? usual.value - props.deal.price : null))
 const { locale, t } = useLang()
 const out = useOutbound()
 const href = computed(() => out.href(props.deal))
@@ -23,6 +27,7 @@ const storeHref = computed(() => landing.storeHref(props.deal))
       <DealImage :src="deal.image" :fallback="deal.imageFallback" :alt="deal.title" :mark="storeMark(deal)" />
       <span v-if="depth !== null" class="pct card__pct" :class="pctClass(deal)">{{ formatDiscount(depth, locale) }}</span>
     </a>
+    <SaveButton class="card__save" :deal="deal" />
     <div class="card__body">
       <p class="card__line">
         <span class="card__who">
@@ -38,15 +43,12 @@ const storeHref = computed(() => landing.storeHref(props.deal))
       </h3>
       <p class="card__price">
         <strong>{{ formatPrice(deal.price, deal.currency, digits, locale) }}</strong>
+        <span v-if="usual !== null" class="card__was"><span class="sr-only">{{ t.card.was }} </span><s>{{ formatMoney(usual, deal.currency, digits, locale) }}</s></span>
+        <span v-if="saving !== null" class="card__cut">{{ t.card.save(formatMoney(saving, deal.currency, saving >= 20 ? 0 : 2, locale)) }}</span>
         <span v-if="depth !== null" class="sr-only">{{ formatDiscount(depth, locale) }}</span>
       </p>
-      <p class="card__ref" :class="`evi--${strength}`">
-        <template v-if="deal.reference">
-          <span :class="`ref--${strength}`"><span class="ref__price">{{ formatMoney(deal.reference.price, deal.currency, digits, locale) }}</span></span>
-          {{ evidenceLine(deal.reference, locale) }}
-        </template>
-        <template v-else>{{ evidenceLine(undefined, locale) }}</template>
-      </p>
+      <p class="card__ref" :class="`evi--${strength}`">{{ evidenceLine(deal.reference, locale) }}</p>
+      <SeriesDots :series="deal.series" :currency="deal.currency" />
       <p class="card__oracle">
         <OracleBadge :deal-id="deal.id" />
       </p>
@@ -62,7 +64,8 @@ const storeHref = computed(() => landing.storeHref(props.deal))
 </template>
 
 <style scoped>
-.card { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+.card { position: relative; display: grid; grid-template-rows: auto 1fr; height: 100%; }
+.card__save { position: absolute; top: 0; right: 0; z-index: 1; }
 .card__pic { position: relative; display: block; text-decoration: none; }
 .card__pct { position: absolute; top: 0; left: 0; z-index: 1; }
 .card__body { display: grid; grid-auto-rows: auto; align-content: start; gap: 6px; padding: 12px 14px 14px; min-width: 0; }
@@ -75,22 +78,22 @@ const storeHref = computed(() => landing.storeHref(props.deal))
 .card:target, .card.is-shared { outline: 2px solid var(--brand-cobalt); outline-offset: -2px; }
 .card__age { font-family: var(--font-mono); color: var(--fg-muted); white-space: nowrap; }
 .card__title {
-  margin: 0; font-size: 0.875rem; line-height: 1.3; font-weight: 500; overflow-wrap: anywhere;
+  margin: 0; font-size: 0.9375rem; line-height: 1.3; font-weight: 500; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 .card__title a { color: var(--fg-primary); text-decoration: none; }
 .card__title a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.card__price, .card__ref .ref__price { word-spacing: -0.35em; }
-.card__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.card__price strong { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.card__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-variant-numeric: tabular-nums; }
+.card__price strong { font-size: 1.5rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.035em; }
+.card__was { font-size: 0.875rem; color: var(--fg-muted); }
+.card__cut { font-size: 0.875rem; font-weight: 600; color: var(--pct-3); }
 .card__ref { font-size: 0.75rem; line-height: 1.3; }
 .card__oracle:empty { display: none; }
-.card__ref .ref__price { font-family: var(--font-mono); margin-right: 0.25em; }
 .card__foot { display: grid; justify-items: start; gap: 2px; padding-top: 6px; }
 .card__go { font-size: 0.8125rem; font-weight: 600; color: var(--link-fg); text-decoration: none; overflow-wrap: anywhere; }
 .card__go:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 540px) {
   .card__body { padding: 10px 10px 12px; }
-  .card__price strong { font-size: 1.0625rem; }
+  .card__price strong { font-size: 1.25rem; }
 }
 </style>

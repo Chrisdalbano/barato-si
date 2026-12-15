@@ -6,7 +6,8 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { landingPages, landingPaths } from '../lib/landing.ts'
+import type { DealTopic } from '../lib/types.ts'
+import { landingPages, landingPaths, topicPages, topicPaths } from '../lib/landing.ts'
 import { guidePaths } from '../lib/guides.ts'
 
 export const INDEXNOW_KEY = '29c0951cd3928e86c5f663696aa6765c'
@@ -15,7 +16,7 @@ const HOST = 'barato.si'
 const SITE = `https://${HOST}`
 
 /** Pages whose content follows the day's data, in both languages, with the trailing slash the host serves. */
-export const DAILY_PATHS = ['/', '/en/', '/errores/', '/en/errores/', '/black-friday/', '/en/black-friday/', '/si/', '/en/si/', '/semana/', '/en/week/']
+export const DAILY_PATHS = ['/', '/en/', '/errores/', '/en/price-errors/', '/archivo/', '/en/archive/', '/tiendas/', '/en/stores/', '/black-friday/', '/en/black-friday/', '/si/', '/en/si/', '/semana/', '/en/week/']
 
 export interface IndexNowPayload { host: string; key: string; keyLocation: string; urlList: string[] }
 
@@ -28,8 +29,8 @@ export function isFirstRunOfDay(now = new Date()): boolean {
 }
 
 /** The request body: the daily pages plus every category and store page with deals today, plus the guides when `withGuides`. */
-export function buildPayload(deals: readonly { category?: string | null; store?: string | null }[], key = INDEXNOW_KEY, withGuides = false): IndexNowPayload {
-  const landing = landingPaths(landingPages(deals)).flatMap(p => [p.es, p.en]).map(p => `${p}/`)
+export function buildPayload(deals: readonly { category?: string | null; store?: string | null; topics?: readonly DealTopic[] }[], key = INDEXNOW_KEY, withGuides = false): IndexNowPayload {
+  const landing = [...landingPaths(landingPages(deals)), ...topicPages(deals).map(topicPaths)].flatMap(p => [p.es, p.en]).map(p => `${p}/`)
   const guides = withGuides ? GUIDE_URL_PATHS : []
   const urlList = [...new Set([...DAILY_PATHS, ...guides, ...landing])].map(p => SITE + p).slice(0, 10_000)
   return { host: HOST, key, keyLocation: `${SITE}/${key}.txt`, urlList }

@@ -8,7 +8,7 @@ import type { Deal, DealsFile, ErrorsFile, GateReport, SourceOutcome } from '~~/
  */
 export interface DealView extends Omit<Deal, 'syndication' | 'sourceSignal' | 'sourceText' | 'foundAt' | 'ai' | 'productKey' | 'direct'> {
   /** Trimmed model note (only what the page shows). */
-  ai?: { verdict: NonNullable<Deal['ai']>['verdict']; confidence: number; note: string }
+  ai?: { verdict: NonNullable<Deal['ai']>['verdict']; confidence: number; note: string; noteEn?: string }
   /** Linked straight to the merchant. v3 files say so; older ones: a storeUrl, or a first-party source (Steam, GOG, Epic). */
   direct: boolean
 }
@@ -22,13 +22,24 @@ export interface ErrorsView {
 }
 export interface ArchiveIndex { latest: string; days: string[] }
 
+/**
+ * The evidence lines in the page's language. English pages never fall back to
+ * Spanish: an archived row without English lines shows none.
+ */
+export function signalsOf(d: Pick<DealView, 'errorSignals' | 'errorSignalsEn'>, loc: 'es' | 'en'): string[] {
+  return loc === 'en' ? d.errorSignalsEn ?? [] : d.errorSignals
+}
+export function aiNoteOf(d: Pick<DealView, 'ai'>, loc: 'es' | 'en'): string {
+  return (loc === 'en' ? d.ai?.noteEn : d.ai?.note)?.trim() ?? ''
+}
+
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
 
 export function toDealView(d: Deal, directSources: ReadonlySet<string> = new Set()): DealView {
   const storeUrl = str(d.storeUrl)
   const ai = d.ai && typeof d.ai.note === 'string'
-    ? { verdict: d.ai.verdict, confidence: num(d.ai.confidence, 0), note: d.ai.note }
+    ? { verdict: d.ai.verdict, confidence: num(d.ai.confidence, 0), note: d.ai.note, ...(str(d.ai.noteEn) ? { noteEn: d.ai.noteEn } : {}) }
     : undefined
   const h = d.history
   const history = h && typeof h.firstSeen === 'string'
@@ -38,6 +49,11 @@ export function toDealView(d: Deal, directSources: ReadonlySet<string> = new Set
   const { reference, referenceDiscountPct } = normalizeReference(d)
   const interestSignals = texts(d.interestSignals)
   const seenIn = texts(d.seenIn)
+  const signalsEn = texts(d.errorSignalsEn)
+  const series = (Array.isArray(d.series) ? d.series : [])
+    .filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && typeof r.p === 'number' && Number.isFinite(r.p) && r.p >= 0)
+    .map(r => ({ d: r.d, p: r.p }))
+  const topics = texts(d.topics) as NonNullable<Deal['topics']>
   return {
     id: d.id, title: d.title, url: d.url, storeUrl, store: d.store, storeDomain: str(d.storeDomain),
     source: d.source, sourceUrl: d.sourceUrl,
@@ -47,6 +63,9 @@ export function toDealView(d: Deal, directSources: ReadonlySet<string> = new Set
     category: d.category ?? null, publishedAt: d.publishedAt, score: num(d.score, 0),
     errorScore: Math.max(0, Math.min(100, num(d.errorScore, 0))),
     errorSignals: texts(d.errorSignals),
+    ...(signalsEn.length ? { errorSignalsEn: signalsEn } : {}),
+    ...(series.length >= 2 ? { series } : {}),
+    ...(topics.length ? { topics } : {}),
     flag: d.flag, reasons: d.reasons ?? [],
     ...(history ? { history } : {}),
     ...(ai ? { ai } : {}),

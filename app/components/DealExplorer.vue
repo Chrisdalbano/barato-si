@@ -5,7 +5,7 @@ import { dealAnchor } from '~~/lib/landing'
 
 // The index itself: search, sort and view above the results, the facet panel at
 // the side (a drawer on phones), the active filters, then the table or the grid.
-const props = defineProps<{ deals: DealView[]; generatedAt: string; shownAbove?: string[]; hideGames?: boolean; directDefault?: boolean; ads?: boolean; title?: string }>()
+const props = defineProps<{ deals: DealView[]; generatedAt: string; shownAbove?: string[]; hideGames?: boolean; directDefault?: boolean; ads?: boolean; title?: string; quietTitle?: boolean }>()
 const { locale, t } = useLang()
 // The in-stream ad goes after this many rows (only on pages that ask for it).
 const AD_AFTER = 12
@@ -105,8 +105,8 @@ const { open, panel, trigger, show, hide, onKeydown } = useDrawer()
 
 <template>
   <section id="ofertas" class="ex" aria-labelledby="ex-title">
-    <div class="ex__head">
-      <h2 id="ex-title" class="ex__title">{{ title ?? t.explorer.title }}</h2>
+    <div class="ex__head" :class="{ 'ex__head--quiet': quietTitle }">
+      <h2 id="ex-title" class="ex__title" :class="{ 'sr-only': quietTitle }">{{ title ?? t.explorer.title }}</h2>
       <p class="ex__count" aria-live="polite">{{ visible.length }} {{ t.explorer.of }} {{ shown.length }}</p>
     </div>
 
@@ -147,16 +147,14 @@ const { open, panel, trigger, show, hide, onKeydown } = useDrawer()
             <input type="checkbox" :checked="!state.direct" @change="f.toggleMiddlemen()">
             {{ t.explorer.middlemen }}<span v-if="middlemen" class="ex__direct-n"> ({{ middlemen }})</span>
           </label>
-          <span class="ex__direct-note">{{ state.direct ? t.explorer.directNow : t.explorer.middleNote }} {{ t.explorer.confirm }}</span>
+          <span class="ex__direct-note">{{ state.direct ? '' : t.explorer.middleNote }} {{ t.explorer.confirm }}</span>
         </p>
 
         <ActiveFilters :items="f.items.value" @remove="f.set" @clear="f.reset" />
 
         <p v-if="visible.length" class="ex__legend">
+          <span class="pct pct--t3">{{ formatDiscount(50, locale) }}</span>
           <span>{{ t.explorer.legend }}</span>
-          <span class="pct pct--t4">{{ formatDiscount(70, locale) }}+</span>
-          <span class="pct pct--t3">{{ formatDiscount(50, locale) }}+</span>
-          <span class="pct pct--t2">{{ formatDiscount(30, locale) }}+</span>
           <span class="pct pct--t3 pct--claim">{{ formatDiscount(50, locale) }}</span>
           <span>{{ t.explorer.legendClaim }}</span>
         </p>
@@ -187,8 +185,9 @@ const { open, panel, trigger, show, hide, onKeydown } = useDrawer()
 </template>
 
 <style scoped>
-.ex { padding-top: clamp(20px, 3vw, 32px); border-top: 2px solid var(--fg-primary); }
+.ex { padding-top: clamp(16px, 2vw, 24px); }
 .ex__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.ex__head--quiet { justify-content: flex-end; margin-bottom: 6px; }
 .ex__title { margin: 0; font-size: clamp(1.375rem, 2.4vw, 1.75rem); letter-spacing: -0.025em; font-weight: 600; }
 .ex__count, .ex__shown { margin: 0; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-secondary); font-variant-numeric: tabular-nums; }
 

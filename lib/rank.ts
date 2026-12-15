@@ -8,7 +8,7 @@ export function discount(price: number, list: number | null): number | null {
     ? Math.round((1 - price / list) * 10000) / 100 : null
 }
 
-export function scoreDeal(d: UnscoredDeal, now: Date, history = d.history): Pick<Deal, 'score' | 'flag' | 'reasons' | 'errorScore' | 'errorSignals'> {
+export function scoreDeal(d: UnscoredDeal, now: Date, history = d.history): Pick<Deal, 'score' | 'flag' | 'reasons' | 'errorScore' | 'errorSignals' | 'errorSignalsEn'> {
   const pct = discount(d.price, d.listPrice) ?? 0
   const saved = pct ? d.listPrice! - d.price : 0
   const comparable = ['USD', 'EUR', 'GBP'].includes(d.currency)

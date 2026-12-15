@@ -55,7 +55,7 @@ const es: Record<GuideSlug, Guide> = {
       {
         h: 'Qué hace barato.si esos días',
         p: [
-          'La página de Black Friday de barato.si muestra cada día los posibles errores de precio y los recortes más hondos con una referencia detrás, de tiendas de EE. UU. Se actualiza cada tres horas.',
+          'La página de Black Friday de barato.si muestra cada día los posibles errores de precio y los recortes más hondos con una referencia detrás, de tiendas de EE. UU. Se actualiza varias veces al día.',
           'No baja sus criterios por ser temporada. Si un día nada pasa el filtro, la página lo dice en vez de rellenarse.',
         ],
       },
@@ -207,7 +207,7 @@ const en: Record<GuideSlug, Guide> = {
       {
         h: 'What barato.si does on those days',
         p: [
-          'barato.si\'s Black Friday page shows the day\'s possible price errors and the deepest cuts that have a reference behind them, from US stores. It updates every three hours.',
+          'barato.si\'s Black Friday page shows the day\'s possible price errors and the deepest cuts that have a reference behind them, from US stores. It updates several times a day.',
           'It doesn\'t lower its bar for the season. If on some day nothing passes, the page says so instead of filling up.',
         ],
       },

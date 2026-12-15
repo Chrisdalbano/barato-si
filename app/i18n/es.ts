@@ -2,22 +2,20 @@
 // shape (typed as Dict), so a missing translation is a type error, not a blank.
 // Deal titles, stores and the pipeline's evidence lines are data and stay as sourced.
 
-import { HOUSE_RULES_ES } from '../../lib/don-centavo'
 
 export const es = {
   lang: 'es',
   skip: 'Saltar al contenido',
   brandAria: 'barato.si, portada',
-  brandTag: 'índice de precios y errores de precio',
+  brandTag: 'rebajas escondidas en EE. UU.',
   navAria: 'Secciones',
-  nav: { today: 'Hoy', errors: 'Errores', si: '.si', week: 'Semana', archive: 'Archivo', api: 'API', rss: 'RSS' },
+  nav: { today: 'Hoy', errors: 'Errores', stores: 'Tiendas', saved: 'Guardadas', si: '¿Espera o compra?', week: 'Semana', archive: 'Archivo', api: 'API', rss: 'RSS' },
   switchTo: { label: 'EN', title: 'Read this page in English', hreflang: 'en' },
   seeAt: (store: string) => `Ver en ${store}`,
   opens: (host: string) => ` (abre ${host})`,
   via: 'vía',
   passesThrough: (host: string) => `pasa por ${host}`,
   adLabel: 'Publicidad',
-  dataInSpanish: '',
 
   callout: {
     // One line under the wordmark for visitors whose browser has no Spanish.
@@ -38,7 +36,53 @@ export const es = {
     affiliate: 'Como afiliado de Amazon, barato.si gana una comisión con las compras que cumplen los requisitos. Solo algunos enlaces a Amazon llevan la etiqueta, y el precio para ti no cambia.',
   },
 
-  masthead: { lede: 'Los precios de hoy contra lo que cada producto suele costar. Un índice, no una tienda.' },
+  masthead: {
+    title: 'Rebajas escondidas y errores de precio en EE. UU.',
+    lede: 'Cada precio se compara con lo que el producto costaba antes, cuando lo hemos visto. Si solo tenemos la palabra del vendedor, la tarjeta lo dice.',
+    updated: 'Actualizado',
+    finds: (n: string) => `${n} hallazgos hoy`,
+  },
+
+  topics: {
+    aria: 'Tipos de hallazgo',
+    all: 'Todo',
+    title: (name: string) => `${name}, hoy`,
+    eyebrow: 'Hallazgos',
+    seoTitle: (name: string) => `${name} hoy en tiendas de EE. UU. · barato.si`,
+    seoDesc: (n: number, rule: string) => `${n === 1 ? '1 hallazgo' : `${n} hallazgos`} hoy en tiendas de EE. UU. ${rule}`,
+  },
+
+  card: {
+    was: 'antes',
+    save: (amount: string) => `Ahorras ${amount}`,
+    seen: (days: number, low: string, high: string) => `Visto ${days} días, entre ${low} y ${high}`,
+    lowest: 'Lo más bajo que hemos visto',
+  },
+
+  saved: {
+    title: 'Guardadas',
+    lede: 'Solo en este navegador. Sin cuenta, y no nos llega nada.',
+    add: (title: string) => `Guardar: ${title}`,
+    remove: (title: string) => `Quitar de guardadas: ${title}`,
+    empty: 'Todavía no hay nada guardado.',
+    emptyBody: 'Usa el marcador de cualquier hallazgo y se queda aquí, con el precio de ese día.',
+    back: 'Ver los hallazgos de hoy',
+    savedAt: (price: string, day: string) => `${price} cuando la guardaste, ${day}`,
+    same: 'Hoy, el mismo precio',
+    down: (amount: string) => `${amount} menos que cuando la guardaste`,
+    up: (amount: string) => `${amount} más que cuando la guardaste`,
+    gone: 'No está en la lista de hoy. El precio puede haber cambiado: compruébalo en la tienda.',
+    removeShort: 'Quitar',
+    blocked: 'Este navegador no deja guardar nada al sitio: lo guardado se perderá al cerrarlo.',
+  },
+
+  stores: {
+    title: 'Tiendas con hallazgos hoy',
+    lede: (n: number) => `${n} tiendas tienen hoy al menos un hallazgo que pasó el filtro.`,
+    deepest: (pct: string) => `hasta ${pct}`,
+    finds: ['hallazgo', 'hallazgos'] as [string, string],
+    cats: 'Por categoría',
+  },
 
   strip: {
     errors: ['posible error de precio', 'posibles errores de precio'] as [string, string],
@@ -75,7 +119,7 @@ export const es = {
   meter: { label: 'Error', aria: 'Probabilidad de error de precio, heurística', of: (v: number) => `${v} de 100` },
 
   explorer: {
-    title: 'Ofertas',
+    title: 'Los hallazgos de hoy',
     searchSr: 'Buscar por producto o marca',
     searchPh: 'Buscar producto o marca',
     sort: 'Orden',
@@ -83,18 +127,17 @@ export const es = {
     table: 'Tabla',
     grid: 'Cuadrícula',
     filters: 'Filtros',
-    middlemen: 'Incluir enlaces de intermediarios',
-    directNow: 'Ahora, solo enlaces directos a la tienda.',
+    middlemen: 'Incluir hallazgos sin enlace directo a la tienda',
     middleNote: 'Algunos enlaces pasan por la fuente antes de llegar a la tienda.',
-    confirm: 'Cada precio es el que publicó la fuente hace el tiempo indicado: confírmalo en la tienda.',
+    confirm: 'Cada precio es tan viejo como dice su tarjeta. Compruébalo en la tienda antes de comprar.',
     showMore: (n: number) => `Mostrar ${n} más`,
     of: 'de',
     nothing: 'Nada con estos filtros.',
     reset: 'Quitar todo',
     noMore: 'No hay más ofertas con esta selección.',
     dayNothing: 'Ese día no hubo nada barato de verdad.',
-    legend: 'Rebaja:',
-    legendClaim: 'borde punteado: según la lista del vendedor, sin verificar.',
+    legend: 'Etiqueta llena: por debajo de un precio que alguien observó.',
+    legendClaim: 'Borde punteado: por debajo de la lista del vendedor, sin verificar.',
   },
 
   table: {
@@ -151,7 +194,7 @@ export const es = {
   teaser: {
     eyebrow: 'Para scripts y agentes',
     title: 'Los mismos datos, en JSON.',
-    body: 'Todo lo que ves aquí sale de un archivo estático que cualquiera puede leer. Sin clave, sin registro. Se regenera cada tres horas.',
+    body: 'Todo lo que ves aquí sale de un archivo estático que cualquiera puede leer. Sin clave, sin registro. Se regenera varias veces al día.',
     more: 'Documentación de la API',
   },
 
@@ -164,7 +207,7 @@ export const es = {
 
   home: {
     calmBig: 'Hoy, nada barato de verdad.',
-    calmBody: 'Ninguna oferta pasó el filtro, o las fuentes no respondieron. No rellenamos el hueco con ofertas viejas. El índice se actualiza cada tres horas. Mira también el',
+    calmBody: 'Ninguna oferta pasó el filtro, o las fuentes no respondieron. No rellenamos el hueco con ofertas viejas. El índice se actualiza varias veces al día. Mira también el',
     calmArchive: 'archivo',
     failBig: 'No pudimos leer la lista de hoy.',
     failBody: 'Prueba en un rato, o abre',
@@ -183,17 +226,6 @@ export const es = {
     region: (title: string) => `Carrusel: ${title}`,
   },
 
-  lore: {
-    eyebrow: 'Reglas de la casa',
-    rule: (n: number) => `Regla n.º ${n}`,
-    signature: 'Don Centavo',
-    intro: 'Don Centavo no existe. Sus reglas sí, y este índice las cumple.',
-    // One list for the site and the weekly digest's RSS (lib/don-centavo.ts).
-    rules: HOUSE_RULES_ES,
-    oracle: 'Don Centavo no se fía de las predicciones. Por eso esta se pone nota a sí misma.',
-    errorsEmpty: 'Regla de Don Centavo: un día sin errores también es un dato.',
-  },
-
   errors: {
     eyebrow: 'Errores de precio',
     title: 'Errores de precio',
@@ -201,7 +233,7 @@ export const es = {
     warn: 'Las tiendas suelen cancelar los errores de precio. Las puntuaciones son heurísticas: indican dónde mirar, no confirman nada. Compruébalo en la tienda antes de comprar.',
     suspects: ['precio sospechoso', 'precios sospechosos'] as [string, string],
     updated: 'Actualizado',
-    every3h: 'Cada tres horas.',
+    every3h: 'Varias veces al día.',
     listSr: 'Precios sospechosos',
     level: 'Nivel de error',
     evidence: 'Evidencia',
@@ -296,7 +328,7 @@ export const es = {
       { h: 'Analítica', p: ['Usamos Mouseflow para ver cómo se usa la página: clics, desplazamiento y movimiento del puntero, de forma agregada. Mouseflow puede guardar cookies propias. Su política está en mouseflow.com.'] },
       { h: 'Publicidad', p: ['Cuando hay anuncios activos, los sirve Google AdSense, que puede usar cookies para elegir y medir anuncios. Van marcados como «Publicidad». Puedes gestionarlo en la configuración de anuncios de Google.'] },
       { h: 'Enlaces de afiliado', p: ['Cuando el programa de afiliados está activo, algunos enlaces a Amazon llevan nuestra etiqueta. Si compras, Amazon puede pagarnos una comisión. El precio para ti es el mismo, y nunca sustituimos la etiqueta de otro.'] },
-      { h: 'En tu navegador', p: ['Si cierras el aviso de idioma, guardamos esa preferencia en el almacenamiento local de tu navegador. Nada más.'] },
+      { h: 'En tu navegador', p: ['Si cierras el aviso de idioma o guardas un hallazgo, queda en el almacenamiento local de tu navegador. Nunca se nos envía, y se borra al limpiar los datos del sitio.'] },
       { h: 'Quién', p: ['barato.si es un proyecto de Formship LLC. Para cualquier cosa sobre esta página, escribe a través de formship.io.'] },
     ],
     updated: 'Actualizado el 4 de noviembre de 2026.',
@@ -307,17 +339,17 @@ export const es = {
     storeEyebrow: 'Tienda',
     catTitle: (label: string) => `${label}, hoy`,
     storeTitle: (name: string) => `${name}, hoy`,
-    lede: (n: number, day: string) => `${n === 1 ? '1 oferta' : `${n} ofertas`} del ${day}, cada una contra lo que el producto suele costar, con la evidencia a la vista. Se actualiza cada tres horas.`,
+    lede: (n: number, day: string) => `${n === 1 ? '1 oferta' : `${n} ofertas`} del ${day}, cada una contra lo que el producto suele costar, con la evidencia a la vista. Se actualiza varias veces al día.`,
     seoCatTitle: (label: string) => `${label} en oferta hoy: precios y posibles errores · barato.si`,
     seoCatDesc: (label: string, n: number, intro?: string | null) => (n === 0
-      ? `Hoy no hay ofertas de ${label.toLocaleLowerCase('es')} en barato.si. No rellenamos la página con ofertas viejas. Se actualiza cada tres horas.`
+      ? `Hoy no hay ofertas de ${label.toLocaleLowerCase('es')} en barato.si. No rellenamos la página con ofertas viejas. Se actualiza varias veces al día.`
       : intro
-        ? `${n === 1 ? '1 oferta' : `${n} ofertas`} de ${label.toLocaleLowerCase('es')} hoy en tiendas de EE. UU. ${intro} Actualizado cada tres horas.`
-        : `${n === 1 ? '1 oferta' : `${n} ofertas`} de ${label.toLocaleLowerCase('es')} hoy en tiendas de EE. UU., cada una contra lo que suele costar y con la evidencia a la vista. Sin cuentas, actualizado cada tres horas.`),
+        ? `${n === 1 ? '1 oferta' : `${n} ofertas`} de ${label.toLocaleLowerCase('es')} hoy en tiendas de EE. UU. ${intro} Actualizado varias veces al día.`
+        : `${n === 1 ? '1 oferta' : `${n} ofertas`} de ${label.toLocaleLowerCase('es')} hoy en tiendas de EE. UU., cada una contra lo que suele costar y con la evidencia a la vista. Sin cuentas, actualizado varias veces al día.`),
     seoStoreTitle: (name: string) => `${name}: rebajas de hoy y posibles errores de precio · barato.si`,
     seoStoreDesc: (name: string, n: number) => (n === 0
-      ? `Hoy no hay ofertas de ${name} en barato.si. No rellenamos la página con ofertas viejas. Se actualiza cada tres horas.`
-      : `${n === 1 ? '1 oferta' : `${n} ofertas`} de ${name} hoy, cada una contra lo que el producto suele costar y con la evidencia a la vista. Actualizado cada tres horas.`),
+      ? `Hoy no hay ofertas de ${name} en barato.si. No rellenamos la página con ofertas viejas. Se actualiza varias veces al día.`
+      : `${n === 1 ? '1 oferta' : `${n} ofertas`} de ${name} hoy, cada una contra lo que el producto suele costar y con la evidencia a la vista. Actualizado varias veces al día.`),
     listName: (label: string, day: string) => `${label}: ofertas del ${day} en barato.si`,
     empty: 'Hoy no queda nada en esta página. No la rellenamos con ofertas viejas.',
     back: 'Todas las ofertas de hoy',
@@ -350,17 +382,10 @@ export const es = {
   week: {
     eyebrow: 'La semana',
     rss: 'RSS de la semana',
-    rssNote: 'Una entrada por semana, que se actualiza con el índice cada tres horas.',
+    rssNote: 'Una entrada por semana, que se actualiza con el índice varias veces al día.',
     missing: 'El resumen de la semana todavía no se ha publicado. Se rehace con cada actualización del índice.',
     updated: 'Rehecho',
     signals: 'Señales',
-  },
-
-  next: {
-    lead: (time: string) => `Próxima actualización hacia las ${time}.`,
-    late: (time: string) => `La actualización de las ${time} va con retraso.`,
-    local: 'tu hora',
-    week: 'La semana de Don Centavo',
   },
 
   advertise: {
@@ -380,7 +405,7 @@ export const es = {
     pages: 'Páginas en cada idioma',
     landing: 'De ellas, de categoría o tienda',
     refresh: 'Actualización',
-    every3h: 'Cada tres horas',
+    every3h: 'Varias veces al día',
     updated: 'Última',
     feeds: 'También en',
     payTitle: 'Cómo pagar',
@@ -396,7 +421,7 @@ export const es = {
   hub: {
     eyebrow: 'Black Friday y Cyber Monday',
     title: 'Black Friday y Cyber Monday',
-    lede: 'No es una lista aparte. Son las ofertas del índice de hoy, las mismas de la portada, en otro orden: primero los posibles errores de precio, luego las rebajas más hondas con referencia, al final las categorías con ofertas hoy. Se actualiza cada tres horas.',
+    lede: 'No es una lista aparte. Son las ofertas del índice de hoy, las mismas de la portada, en otro orden: primero los posibles errores de precio, luego las rebajas más hondas con referencia, al final las categorías con ofertas hoy. Se actualiza varias veces al día.',
     updated: 'Actualizado',
     errorsTitle: 'Posibles errores de precio',
     errorsNote: 'Ofertas de hoy con 40 puntos de error o más, las de mejor evidencia primero. Las tiendas suelen cancelar los errores de precio: compruébalo antes de contar con él.',
@@ -429,12 +454,14 @@ export const es = {
     home: { title: 'barato, sí. Índice de precios y errores de precio · barato.si', description: 'Los precios de hoy contra lo que cada producto suele costar, con la evidencia a la vista, y los posibles errores de precio. También en JSON y RSS, gratis y sin clave.' },
     errores: { title: 'Errores de precio · barato.si', description: 'Los precios de hoy que parecen un error de la tienda, con la evidencia y las señales que lo sugieren. Una suposición automática, nunca una confirmación.' },
     archivo: { title: 'Archivo · barato.si', description: 'Lo que fue barato: las ofertas de días anteriores en barato.si, tal como se publicaron. Se guardan los últimos 30 días.' },
-    api: { title: 'API · barato.si', description: 'API JSON y RSS gratis con los precios del día, su referencia y los posibles errores de precio. Sin clave. Se actualiza cada tres horas.' },
+    api: { title: 'API · barato.si', description: 'API JSON y RSS gratis con los precios del día, su referencia y los posibles errores de precio. Sin clave. Se actualiza varias veces al día.' },
     si: { title: '¿Espera o compra? .si de superinteligencia · barato.si', description: 'Un modelo experimental estima, con el historial de precios, si llegará un precio mejor pronto. Y publica su propia nota: Brier contra una línea base y calibración.' },
     privacidad: { title: 'Privacidad · barato.si', description: 'Qué datos usa barato.si: analítica, publicidad y enlaces de afiliado cuando están activos. Sin cuentas.' },
-    semana: { title: 'La semana de Don Centavo: caídas, mínimos y errores · barato.si', description: 'Los últimos siete días de barato.si en una página: caídas de precio observadas, mínimos registrados, posibles errores revisados y lo que aprendió el modelo. También por RSS.' },
+    semana: { title: 'La semana: caídas, mínimos y errores · barato.si', description: 'Los últimos siete días de barato.si en una página: caídas de precio observadas, mínimos registrados, posibles errores revisados y lo que aprendió el modelo. También por RSS.' },
     anunciate: { title: 'Anúnciate en barato.si', description: 'Una línea patrocinada bajo el tablero de errores, 7 días, 10 USD. Revisada antes de publicarse y con devolución si no encaja. Sin cifras de tráfico.' },
     blackFriday: { title: 'Black Friday y Cyber Monday: errores de precio y rebajas de hoy · barato.si', description: 'Black Friday y Cyber Monday en barato.si: las ofertas de hoy en tiendas de EE. UU., con los posibles errores de precio primero y cada rebaja contra lo que el producto suele costar. Sin cuentas atrás ni relleno.' },
+    guardadas: { title: 'Guardadas · barato.si', description: 'Los hallazgos que guardaste en barato.si, solo en tu navegador.' },
+    tiendas: { title: 'Tiendas de EE. UU. con ofertas hoy · barato.si', description: 'Todas las tiendas de EE. UU. con al menos un hallazgo hoy en barato.si, y hasta dónde llega su mejor rebaja.' },
     ogLocale: 'es_LA',
     ogAlt: 'barato, sí. Índice de precios y posibles errores de precio, en la web, en JSON y en RSS.',
     ogImage: 'https://barato.si/og.png',

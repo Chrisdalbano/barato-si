@@ -1,40 +1,19 @@
 <script setup lang="ts">
 import type { DealView } from '~/composables/useDeals'
-import type { HighlightsFile, PromoItem } from '~/utils/extras'
+import type { HighlightsFile } from '~/utils/extras'
 
-// The pipeline's picks for today (highlights.json), one carousel per slot, with
-// a few Don Centavo rules between the cards. A slot whose deals are not in
-// today's file is skipped; with no slots at all, nothing renders.
-const props = defineProps<{ highlights: HighlightsFile | null | undefined; deals: DealView[]; date: string }>()
+// The pipeline's picks for today (highlights.json), one carousel per slot. A slot
+// whose deals are not in today's file is skipped; with no slots, nothing renders.
+const props = defineProps<{ highlights: HighlightsFile | null | undefined; deals: DealView[] }>()
 const { locale, t } = useLang()
 
 const byId = computed(() => new Map(props.deals.map(d => [d.id, d])))
-// The rule shown in each row turns with the date, the same on server and client.
-const dayIndex = computed(() => Math.floor((Date.parse(`${props.date}T12:00:00Z`) || 0) / 86400000))
-
-const rows = computed(() => {
-  const rules = t.value.lore.rules
-  const slots = props.highlights?.slots ?? []
-  const out: { id: string; title: string; note: string; items: PromoItem[] }[] = []
-  slots.forEach((slot) => {
-    const deals = slot.dealIds.map(id => byId.value.get(id)).filter((d): d is DealView => !!d)
-    if (!deals.length) return
-    const items: PromoItem[] = deals.map(deal => ({ kind: 'deal', deal }))
-    // A rule after the third card, only in rows long enough to keep going past it.
-    if (deals.length > 3) {
-      const r = Math.abs(dayIndex.value + out.length * 3) % rules.length
-      items.splice(3, 0, { kind: 'lore', id: `${slot.id}-rule`, n: r + 1, text: rules[r]! })
-    }
-    if (!out.length) items.push({ kind: 'lore', id: `${slot.id}-intro`, text: t.value.lore.intro })
-    out.push({
-      id: slot.id,
-      title: locale.value === 'en' ? slot.titleEn : slot.titleEs,
-      note: locale.value === 'en' ? slot.noteEn : slot.noteEs,
-      items,
-    })
-  })
-  return out
-})
+const rows = computed(() => (props.highlights?.slots ?? []).flatMap((slot) => {
+  const items = slot.dealIds.map(id => byId.value.get(id)).filter((d): d is DealView => !!d)
+  if (!items.length) return []
+  const en = locale.value === 'en'
+  return [{ id: slot.id, title: en ? slot.titleEn : slot.titleEs, note: en ? slot.noteEn : slot.noteEs, items }]
+}))
 </script>
 
 <template>

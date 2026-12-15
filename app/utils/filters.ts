@@ -34,16 +34,16 @@ export function defaultDir(key: SortKey): SortDir {
 
 /** What the sort control offers. `value` is `key`, or `key:dir` when the direction is not the key's own. */
 export const SORTS: { key: SortKey; value: string; label: string }[] = [
-  { key: 'destacadas', value: 'destacadas', label: 'Editorial' },
-  { key: 'sospecha', value: 'sospecha', label: 'Error' },
-  { key: 'interes', value: 'interes', label: 'Interés' },
-  { key: 'profundidad', value: 'profundidad', label: 'Profundidad' },
+  { key: 'destacadas', value: 'destacadas', label: 'Mejores hallazgos' },
+  { key: 'sospecha', value: 'sospecha', label: 'Más sospechosas' },
+  { key: 'interes', value: 'interes', label: 'Más interesantes' },
+  { key: 'profundidad', value: 'profundidad', label: 'Mayor rebaja' },
   { key: 'precio', value: 'precio', label: 'Precio, de menor a mayor' },
   { key: 'precio', value: 'precio:desc', label: 'Precio, de mayor a menor' },
   { key: 'recientes', value: 'recientes', label: 'Más recientes' },
 ]
 const SORT_LABEL_EN: Record<string, string> = {
-  destacadas: 'Editorial', sospecha: 'Error', interes: 'Interest', profundidad: 'Depth',
+  destacadas: 'Best finds', sospecha: 'Most suspicious', interes: 'Most interesting', profundidad: 'Biggest cut',
   precio: 'Price, low to high', 'precio:desc': 'Price, high to low', recientes: 'Newest',
 }
 /** The sort control's options in the page language. */
@@ -246,7 +246,7 @@ export interface ActiveItem { id: string; label: string; patch: QueryPatch }
 
 const ACTIVE_WORDS = {
   es: { q: 'Búsqueda', cat: 'Categoría', brand: 'Marca', store: 'Tienda', from: 'Desde', to: 'Hasta', depth: (n: number) => `Profundidad: ${n} % o más`, evidence: 'Evidencia', interest: (n: number) => `Interés: ${n} o más`, error: (n: number) => `Error: ${n} o más`, direct: 'Solo enlaces directos', middle: 'Con intermediarios', games: 'Con videojuegos', fresh: 'Nuevas hoy', staff: 'Elección editorial', corroborated: 'En dos fuentes o más' },
-  en: { q: 'Search', cat: 'Category', brand: 'Brand', store: 'Store', from: 'From', to: 'Up to', depth: (n: number) => `Depth: ${n}% or more`, evidence: 'Evidence', interest: (n: number) => `Interest: ${n} or more`, error: (n: number) => `Error: ${n} or more`, direct: 'Direct links only', middle: 'With middlemen', games: 'With video games', fresh: 'New today', staff: 'Editors\' pick', corroborated: 'In two sources or more' },
+  en: { q: 'Search', cat: 'Category', brand: 'Brand', store: 'Store', from: 'From', to: 'Up to', depth: (n: number) => `Cut: ${n}% or more`, evidence: 'Evidence', interest: (n: number) => `Interest: ${n} or more`, error: (n: number) => `Error: ${n} or more`, direct: 'Direct links only', middle: 'With indirect links', games: 'With video games', fresh: 'New today', staff: 'Editors\' pick', corroborated: 'In two sources or more' },
 }
 
 /** Every narrowing in force, as a removable line of text. A default view lists nothing. */

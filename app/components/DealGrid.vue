@@ -25,7 +25,7 @@ const adsOn = computed(() => !!props.adAfter && !!useRuntimeConfig().public.adse
    left-most rules so the grid sits flush with the column edge like a table. */
 .grid { overflow: hidden; border-bottom: 1px solid var(--border); }
 .grid__cells {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
   margin: 0 0 0 -1px; padding: 0; list-style: none;
 }
 .grid__cell {

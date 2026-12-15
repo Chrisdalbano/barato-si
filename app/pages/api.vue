@@ -16,14 +16,14 @@ const fetchExample = computed(() => fetchExampleFor(locale.value))
       <template v-if="en">
         <h1 class="doc__title">Barato, sí. Also in JSON<span class="doc__dot" aria-hidden="true">.</span></h1>
         <p class="doc__lede">
-          barato.si is a JSON file rebuilt every three hours, with a website on top. The API is free, needs no key
+          barato.si is a JSON file rebuilt several times a day, with a website on top. The API is free, needs no key
           and is made of static files: cache them and do not ask more often than that.
         </p>
       </template>
       <template v-else>
         <h1 class="doc__title">Barato, sí. También en JSON<span class="doc__dot" aria-hidden="true">.</span></h1>
         <p class="doc__lede">
-          barato.si es un archivo JSON que se regenera cada tres horas, con una web encima. La API es gratis, no pide clave
+          barato.si es un archivo JSON que se regenera varias veces al día, con una web encima. La API es gratis, no pide clave
           y son archivos estáticos: guárdalos en caché y no consultes más a menudo que eso.
         </p>
       </template>
@@ -41,11 +41,11 @@ const fetchExample = computed(() => fetchExampleFor(locale.value))
         </tbody>
       </table>
       <p v-if="en" class="doc__note">
-        Updates: every three hours (GitHub may delay a run for a while). The
+        Updates: several times a day. The
         <code>generatedAt</code> field says when each file was generated.
       </p>
       <p v-else class="doc__note">
-        Actualización: cada tres horas (GitHub puede retrasarla un rato). El campo
+        Actualización: varias veces al día. El campo
         <code>generatedAt</code> dice cuándo se generó cada archivo.
       </p>
     </section>
@@ -67,7 +67,7 @@ const fetchExample = computed(() => fetchExampleFor(locale.value))
         so a dead source never goes unnoticed. <code>classifier</code> says whether the model ran and how many offers it classified,
         so a model failure is never mistaken for "there were no candidates".
         <code>gate</code> (v3) is <code>{ considered, published, rejected, byReason }</code>: how many offers were looked at, how many were published and why the rest were rejected.
-        Text fields written by barato.si (<code>reasons</code>, <code>errorSignals</code>, <code>reference.note</code>) are in Spanish.
+        Text fields written by barato.si (<code>reasons</code>, <code>errorSignals</code>, <code>reference.note</code>) are in Spanish; <code>errorSignalsEn</code> and <code>ai.noteEn</code> are their English versions.
         Each element of <code>deals</code> is a <code>Deal</code>:
       </p>
       <p v-else class="doc__note">

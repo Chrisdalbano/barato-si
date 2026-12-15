@@ -10,7 +10,11 @@ export function configuredSources(env: Record<string, string | undefined> = proc
     { name: 'Epic', kind: 'epic', direct: true, url: 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US' },
     { name: 'DealNews', kind: 'rss', direct: false, url: 'https://www.dealnews.com/?rss=1&sort=time', pages: ['?rss=1&sort=time', 'c142/Electronics/?rss=1', 'c39/Computers/?rss=1', 'c196/Home-Garden/?rss=1', 's313/Amazon/?rss=1', 'c211/Sports-Fitness/?rss=1', 'c202/Clothing-Accessories/?rss=1',
       // v5 (2026-11-15), each checked live with the collector's own reader: the hottest list, Walmart, and six more departments.
-      '?rss=1&sort=hotness', 's321/Walmart/?rss=1', 'c238/Automotive/?rss=1', 'c182/Office-School-Supplies/?rss=1', 'c186/Gaming-Toys/?rss=1', 'c756/Health-Beauty/?rss=1', 'c178/Movies-Music-Books/?rss=1', 'c206/Travel-Entertainment/?rss=1'].map(path => ({ url: 'https://www.dealnews.com/' + path })) },
+      '?rss=1&sort=hotness', 's321/Walmart/?rss=1', 'c238/Automotive/?rss=1', 'c182/Office-School-Supplies/?rss=1', 'c186/Gaming-Toys/?rss=1', 'c756/Health-Beauty/?rss=1', 'c178/Movies-Music-Books/?rss=1', 'c206/Travel-Entertainment/?rss=1',
+      // Each returned its own retailer's items through the robots-aware RSS reader on 2026-12-15.
+      's318/Target/?rss=1', 's958/Home-Depot/?rss=1', 's1308/Lowes/?rss=1', 's897/Costco/?rss=1',
+      's560/Best-Buy/?rss=1', 's1009/Kohls/?rss=1',
+    ].map(path => ({ url: 'https://www.dealnews.com/' + path })) },
     { name: 'GOG', kind: 'gog', direct: true, url: gog(1), pages: [1, 2, 3].map(n => ({ url: gog(n) })) },
     { name: 'Techbargains', kind: 'rss', direct: false, url: 'https://www.techbargains.com/rss.xml' },
     ...[{ name: 'Minisforum', host: 'store.minisforum.com' }, { name: 'GMKtec', host: 'www.gmktec.com' }, { name: 'AOOSTAR', host: 'aoostar.com' },

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { PromoItem } from '~/utils/extras'
+import type { DealView } from '~/composables/useDeals'
 
 // One row of the home page's picks: a horizontal scroll-snap track with
 // previous/next buttons. No autoplay. The track is focusable, so arrow keys
 // scroll it natively; the buttons move it by about a screen. Every card has a
 // fixed frame, so the row's height is known from the first paint.
 
-const props = defineProps<{ id: string; title: string; note?: string; items: PromoItem[] }>()
+const props = defineProps<{ id: string; title: string; note?: string; items: DealView[] }>()
 const { t } = useLang()
 const out = useOutbound()
 
@@ -46,18 +46,17 @@ const headId = computed(() => `promo-${props.id}`)
       </div>
     </div>
     <ul ref="track" class="pc__track" tabindex="0" :aria-label="t.promos.region(title)" @scroll.passive="update">
-      <li v-for="item in items" :key="item.kind === 'deal' ? item.deal.id : item.id" class="pc__item" :class="`pc__item--${item.kind}`">
-        <article v-if="item.kind === 'deal'" class="pcard">
-          <a class="pcard__pic" :href="out.href(item.deal)" :rel="out.rel(item.deal)" target="_blank" tabindex="-1" aria-hidden="true">
-            <DealImage :src="item.deal.image" :fallback="item.deal.imageFallback" :alt="item.deal.title" :mark="storeMark(item.deal)" />
+      <li v-for="item in items" :key="item.id" class="pc__item">
+        <article class="pcard">
+          <a class="pcard__pic" :href="out.href(item)" :rel="out.rel(item)" target="_blank" tabindex="-1" aria-hidden="true">
+            <DealImage :src="item.image" :fallback="item.imageFallback" :alt="item.title" :mark="storeMark(item)" />
           </a>
-          <p class="pcard__who">{{ whoLine(item.deal) }}</p>
-          <h4 class="pcard__title"><a :href="out.href(item.deal)" :rel="out.rel(item.deal)" target="_blank">{{ item.deal.title }}</a></h4>
-          <PromoPrice :deal="item.deal" />
-          <p class="pcard__share"><ShareDeal :deal="item.deal" /></p>
-          <p class="pcard__oracle"><OracleBadge :deal-id="item.deal.id" /></p>
+          <p class="pcard__who">{{ whoLine(item) }}</p>
+          <h4 class="pcard__title"><a :href="out.href(item)" :rel="out.rel(item)" target="_blank">{{ item.title }}</a></h4>
+          <PromoPrice :deal="item" />
+          <p class="pcard__share"><ShareDeal :deal="item" /></p>
+          <p class="pcard__oracle"><OracleBadge :deal-id="item.id" /></p>
         </article>
-        <LoreCard v-else :n="item.n" :text="item.text" />
       </li>
     </ul>
   </section>

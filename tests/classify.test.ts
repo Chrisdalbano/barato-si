@@ -3,7 +3,7 @@ import { classify, defaultModel } from '../lib/classify'
 import { deal, now } from './helpers'
 
 const candidate = (id = 'a') => deal({ id, category: 'informatica', price: 99, listPrice: 1199, discountPct: 91.7, errorScore: 100 })
-const item = (id = 'a') => ({ id, product: '<b>Lenovo</b> https://example.test/p', category: 'informatica', verdict: 'error', confidence: .9, note: 'Posible error. https://example.test/x' })
+const item = (id = 'a') => ({ id, product: '<b>Lenovo</b> https://example.test/p', category: 'informatica', verdict: 'error', confidence: .9, note: 'Posible error. https://example.test/x', noteEn: 'Possible error. https://example.test/x' })
 const response = (items: unknown[]) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ items }) } }] }))
 const env = { LLM_API_KEY: 'fixture-secret-value', LLM_FALLBACK_MODELS: '' }
 
@@ -26,7 +26,7 @@ it('validates the whole batch, sanitizes strings, caches by price and sends attr
   })
   const result = await classify([{ ...candidate(), sourceText: 'x'.repeat(500) }], env, now, {}, fetcher)
   expect(result.classifier).toMatchObject({ ok: true, classified: 1, cached: 0 })
-  expect(result.deals[0]?.ai).toMatchObject({ product: 'Lenovo', note: 'Posible error.' })
+  expect(result.deals[0]?.ai).toMatchObject({ product: 'Lenovo', note: 'Posible error.', noteEn: 'Possible error.' })
   const cached = await classify([candidate()], env, now, result.cache, fetcher)
   expect(cached.classifier?.cached).toBe(1)
   expect(fetcher).toHaveBeenCalledTimes(1)
@@ -95,4 +95,30 @@ it('applies cached verdicts without a key and says so; never calls a provider', 
   expect(result.deals[0]?.ai).toEqual(ai)
   expect(result.deals[1]?.ai).toBeUndefined()
   expect(result.classifier).toEqual({ model: 'cache', ok: true, classified: 0, cached: 1 })
+})
+
+it('accepts one fenced JSON document from the Anthropic endpoint and retains the English note in cache', async () => {
+  const content = '```json\n' + JSON.stringify({ items: [item()] }) + '\n```'
+  const provider = vi.fn(async (_url, init) => {
+    expect(JSON.parse(init.body)).not.toHaveProperty('response_format')
+    return new Response(JSON.stringify({ choices: [{ message: { content } }] }))
+  })
+  const result = await classify([candidate()], { ...env, LLM_BASE_URL: 'https://api.anthropic.com/v1' }, now, {}, provider)
+  expect(result.classifier?.ok).toBe(true)
+  expect(result.cache.a.ai.noteEn).toBe('Possible error.')
+  expect((await classify([candidate()], {}, now, result.cache)).deals[0].ai?.noteEn).toBe('Possible error.')
+})
+
+it('reports only status or fixed failure categories, even if a provider echoes credentials', async () => {
+  for (const [error, fetcher] of [
+    ['HTTP 403', async () => new Response('secret ' + env.LLM_API_KEY, { status: 403 })],
+    ['json', async () => new Response('provider details')],
+    ['network', async () => { throw new Error(env.LLM_API_KEY) }],
+    ['schema', async () => response([{ ...item(), noteEn: '' }])],
+    ['schema', async () => response([{ ...item(), noteEn: undefined }])],
+  ] as const) {
+    const result = await classify([candidate()], env, now, {}, fetcher)
+    expect(result.classifier?.error).toBe(error)
+    expect(JSON.stringify(result)).not.toContain(env.LLM_API_KEY)
+  }
 })

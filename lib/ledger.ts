@@ -2,7 +2,51 @@ import type { Deal, PriceLedger } from './types.ts'
 import { productKey } from './identity.ts'
 import { categorize } from './categorize.ts'
 
-export const LEDGER_LIMIT = 5_000_000
+export const LEDGER_LIMIT = 6_000_000
+const dayNumber = (date: string) => Date.parse(date.slice(0, 10)) / 86400000
+const isoDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10)
+
+// v2 on disk only. Absolute UTC epoch days keep unchanged records stable.
+// Each run is [first day, consecutive observations, price, source index].
+type Run = [number, number, number, number]
+type Product = [string, string, number, ...Run[]]
+interface CompactLedger { version: 2; updatedAt: string; sources: string[]; products: Record<string, Product> }
+
+export function encodeLedger(ledger: PriceLedger): string {
+  const sources = new Map<string, number>()
+  const products: CompactLedger['products'] = Object.create(null)
+  for (const [key, entry] of Object.entries(ledger.products)) {
+    const runs: Run[] = []
+    for (const { d, p, s } of entry.series) {
+      if (!sources.has(s)) sources.set(s, sources.size)
+      const day = dayNumber(d), source = sources.get(s)!
+      const last = runs.at(-1)
+      if (last && last[0] + last[1] === day && last[2] === p && last[3] === source) last[1]++
+      else runs.push([day, 1, p, source])
+    }
+    products[key] = [entry.title, entry.currency, dayNumber(entry.firstSeen), ...runs]
+  }
+  return JSON.stringify({ version: 2, updatedAt: ledger.updatedAt, sources: [...sources.keys()], products }) + '\r\n'
+}
+
+export function decodeLedger(json: string): PriceLedger {
+  const data: PriceLedger | CompactLedger = JSON.parse(json)
+  if (!data?.products || ![1, 2].includes(data.version)) throw new Error('Invalid price ledger')
+  if (data.version === 1) return data
+  const products: PriceLedger['products'] = {}
+  for (const [key, [title, currency, first, ...runs]] of Object.entries(data.products)) {
+    const series: PriceLedger['products'][string]['series'] = []
+    for (const [start, count, p, source] of runs) {
+      const s = data.sources[source]
+      if (!Number.isInteger(start) || !Number.isInteger(count) || count < 1 || count > 120 ||
+          !Number.isFinite(p) || p < 0 || typeof s !== 'string') throw new Error('Invalid ledger run')
+      for (let i = 0; i < count; i++) series.push({ d: isoDay(start + i), p, s })
+    }
+    products[key] = { title, currency, firstSeen: isoDay(first), series }
+  }
+  return { version: 1, updatedAt: data.updatedAt, products }
+}
+
 export const emptyLedger = (now: Date): PriceLedger => ({ version: 1, updatedAt: now.toISOString(), products: {} })
 export function pruneLedger(ledger: PriceLedger, now: Date, maxBytes = LEDGER_LIMIT): PriceLedger {
   const today = now.toISOString().slice(0, 10)
@@ -17,17 +61,26 @@ export function pruneLedger(ledger: PriceLedger, now: Date, maxBytes = LEDGER_LI
     if (series.length) products[key] = { ...value, series }
   }
   const result: PriceLedger = { version: 1, updatedAt: now.toISOString(), products }
-  const size = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
-  let bytes = size(result) + 2
-  const sizes = new Map(Object.entries(products).map(([k,v]) => [k, size(k) + 1 + size(v) + 1]))
-  // Re-evaluate the largest serialized entry after each removal. Deterministic ties.
-  while (bytes > maxBytes && sizes.size) {
-    const key = [...sizes.keys()].sort((a,b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b))[0]!
-    const before = sizes.get(key)!
-    products[key]!.series.shift()
-    if (!products[key]!.series.length) { delete products[key]; sizes.delete(key); bytes -= before }
-    else { const after = size(key) + 1 + size(products[key]) + 1; sizes.set(key, after); bytes += after - before }
+  const bytes = () => new TextEncoder().encode(encodeLedger(result)).length
+  if (bytes() <= maxBytes) return result
+
+  // Evict whole products. Binary search the eviction order using actual encoded
+  // sizes, including UTF-8 titles and the changing source dictionary.
+  const stale = isoDay(dayNumber(today) - 30)
+  const order = Object.entries(products).map(([key, entry]) => {
+    const last = entry.series.at(-1)!.d
+    return { key, last, idle: entry.series.length === 1 && last <= stale }
+  }).sort((a, b) => Number(b.idle) - Number(a.idle) || a.last.localeCompare(b.last) || a.key.localeCompare(b.key))
+  let lo = 0, hi = order.length
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    const remove = new Set(order.slice(0, mid).map(item => item.key))
+    result.products = Object.fromEntries(Object.entries(products).filter(([key]) => !remove.has(key)))
+    if (bytes() <= maxBytes) hi = mid
+    else lo = mid + 1
   }
+  for (const { key } of order.slice(0, lo)) delete products[key]
+  result.products = products
   return result
 }
 export function mergeLedger(ledger: PriceLedger, offers: Deal[], now: Date): PriceLedger {

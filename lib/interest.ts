@@ -6,14 +6,15 @@ export const isGame = (d: Deal) => d.category === 'videojuegos'
 // A store's own catalog is a price list, not a deal: nobody posted it. It feeds the
 // ledger and the private watch every run, and is published only with a real discount.
 export const isCatalog = (d: Deal) => !isGame(d) && !!d.direct && d.sourceUrl === d.url
-const catalogDiscount = (d: Deal) => (d.reference?.kind === 'ledger' && (d.referenceDiscountPct || 0) >= 8) || (d.discountPct || 0) >= 35
+const catalogDiscount = (d: Deal) => d.reference?.kind === 'ledger' ? observedDepth(d) >= 8 : (d.discountPct || 0) >= 35
+export const shallowLedgerCut = (d: Deal) => d.reference?.kind === 'ledger' && observedDepth(d) <= 5
 const TECHNICAL = ['informatica', 'electronica', 'herramientas']
 const DURABLE = ['hogar', 'cocina', 'deporte', 'juguetes', 'muebles', 'jardin', 'motor', 'oficina', 'mascotas', 'bebes', 'ocio', 'salud', 'viajes']
 // Categories where a no-name or a shallow cut is noise: published only with a name behind it and a deep cut.
 const SOFT: Record<string, RejectReason> = { ropa: 'apparel', alimentacion: 'food', belleza: 'beauty' }
 const SOFT_MIN_DEPTH = 40
-/** The deepest cut the row can show: against its reference, or the seller's own claim. */
-export const depthFor = (d: Deal): number => Math.max(d.referenceDiscountPct || 0, d.discountPct || 0)
+/** Our own observations supersede a seller's list claim throughout the gate and ranking. */
+export const depthFor = (d: Deal): number => d.reference?.kind === 'ledger' ? observedDepth(d) : Math.max(d.referenceDiscountPct || 0, d.discountPct || 0)
 /** Depth against a price somebody observed (ledger, another store, a curated or reported price), never a seller's list. */
 export const observedDepth = (d: Deal): number => d.reference && d.reference.kind !== 'list' ? d.referenceDiscountPct || 0 : 0
 /** Brand tier of a row. A brand's own store rarely repeats its name in the title, so there the store is the brand. */
@@ -35,11 +36,12 @@ const DEPTH_TRUST = { ledger: 1, curated: 1, 'cross-store': .9, 'source-previous
 export function evidenceOf(d: Deal): number {
   const kind = d.reference?.kind
   const observed = kind && kind !== 'list' ? (d.referenceDiscountPct || 0) * DEPTH_TRUST[kind] : 0
-  const claimed = (d.discountPct || 0) * (LIST_TRUST[tierOf(d)] ?? .2)
+  const claimed = kind === 'ledger' ? 0 : (d.discountPct || 0) * (LIST_TRUST[tierOf(d)] ?? .2)
   return Math.min(100, Math.max(observed, claimed) * 1.5)
 }
 /** Editorial order inside a band: evidence-weighted depth first, then interest, a little freshness, less if the price has not moved. */
 export function rankValue(d: Deal, now: Date): number {
+  if (shallowLedgerCut(d)) return 0
   const age = (now.getTime() - Date.parse(d.publishedAt)) / 86400000
   const fresh = Number.isFinite(age) ? 10 * Math.exp(-Math.max(0, age) / 2) : 0
   const h = d.history

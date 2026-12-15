@@ -2,12 +2,13 @@
 import { applyFilters, filtersFromQuery } from '~/utils/filters'
 import { categoryFeedPath, categoryFromSlug, categoryIntro, storeFeedPath, storeSlug } from '~~/lib/landing'
 import { SITE } from '~/utils/api'
+import { topicFromSlug, topicName, topicRule } from '~/utils/topics'
 
-// One category or one store, today. The same index as the home page (search,
+// One category, one store or one topic (v6), today. The same index as the home page (search,
 // sort, facets, table or grid), over that slice only, with games and middlemen
 // shown: the visitor chose the slice. Prerendered for every slice with deals
 // today (nuxt.config.ts, from lib/landing.ts); the sitemap lists the same set.
-const props = defineProps<{ kind: 'categoria' | 'tienda' }>()
+const props = defineProps<{ kind: 'categoria' | 'tienda' | 'tema' }>()
 const { locale, t, lp } = useLang()
 const route = useRoute()
 
@@ -20,27 +21,31 @@ const slug = computed(() => String(route.params.slug ?? ''))
 const category = computed(() => (props.kind === 'categoria' ? categoryFromSlug(slug.value, locale.value) : null))
 const storePage = computed(() => (props.kind === 'tienda' ? landing.value.stores.find(s => s.slug === slug.value) ?? null : null))
 
+const topic = computed(() => (props.kind === 'tema' ? topicFromSlug(slug.value, locale.value) : null))
+
 const deals = computed(() => {
   const all = day.value?.deals ?? []
+  if (props.kind === 'tema') { const id = topic.value?.id; return id ? all.filter(d => d.topics?.includes(id)) : [] }
   if (props.kind === 'categoria') return category.value ? all.filter(d => d.category === category.value) : []
   return all.filter(d => storeSlug(d.store) === slug.value)
 })
 const name = computed(() => {
+  if (props.kind === 'tema') return topic.value ? topicName(topic.value, locale.value) : slug.value
   if (props.kind === 'categoria') return category.value ? categoryLabel(category.value, locale.value) : slug.value
   return storePage.value?.name ?? deals.value[0]?.store ?? slug.value
 })
-const esPath = computed(() => (props.kind === 'categoria'
+const esPath = computed(() => (props.kind === 'tema' ? `/tema/${topic.value?.slug ?? slug.value}` : props.kind === 'categoria'
   ? (category.value ? `/categoria/${category.value}` : `/categoria/${slug.value}`)
   : `/tienda/${slug.value}`))
 
 // One dry line on what the category lists (lib/landing.ts). Null for stores and
 // unknown slugs, which keep the plain lede and the generic description.
-const intro = computed(() => (props.kind === 'categoria' ? categoryIntro(category.value, locale.value) : null))
+const intro = computed(() => (props.kind === 'tema' ? (topic.value ? topicRule(topic.value, locale.value) : null) : props.kind === 'categoria' ? categoryIntro(category.value, locale.value) : null))
 
 const w = computed(() => t.value.landing)
 useSeo(() => ({
-  title: props.kind === 'categoria' ? w.value.seoCatTitle(name.value) : w.value.seoStoreTitle(name.value),
-  description: props.kind === 'categoria' ? w.value.seoCatDesc(name.value, deals.value.length, intro.value) : w.value.seoStoreDesc(name.value, deals.value.length),
+  title: props.kind === 'tema' ? t.value.topics.seoTitle(name.value) : props.kind === 'categoria' ? w.value.seoCatTitle(name.value) : w.value.seoStoreTitle(name.value),
+  description: props.kind === 'tema' ? t.value.topics.seoDesc(deals.value.length, intro.value ?? '') : props.kind === 'categoria' ? w.value.seoCatDesc(name.value, deals.value.length, intro.value) : w.value.seoStoreDesc(name.value, deals.value.length),
   esPath: esPath.value,
   enPath: localePath(esPath.value, 'en'),
   crumbs: [{ name: name.value }],
@@ -68,6 +73,7 @@ useHead(() => {
 // Each slice has its own RSS (written by the pipeline for every category and every
 // store with deals today). Its text is Spanish, hence hreflang on the English page.
 const feed = computed(() => {
+  if (props.kind === 'tema') return null
   if (props.kind === 'categoria') return category.value ? categoryFeedPath(category.value) : null
   return deals.value.length || storePage.value ? storeFeedPath(slug.value) : null
 })
@@ -83,19 +89,20 @@ const otherStores = computed(() => landing.value.stores.filter(s => s.slug !== s
 <template>
   <div class="wrap">
     <header class="lp">
-      <p class="lp__eyebrow">
+      <p v-if="kind !== 'tema'" class="lp__eyebrow">
         <NuxtLink :to="lp('/')">{{ t.seo.crumbHome }}</NuxtLink>
         <span aria-hidden="true"> / </span>
         <span>{{ kind === 'categoria' ? w.catEyebrow : w.storeEyebrow }}</span>
       </p>
-      <h1 class="lp__title">{{ kind === 'categoria' ? w.catTitle(name) : w.storeTitle(name) }}</h1>
+      <h1 class="lp__title">{{ kind === 'tema' ? t.topics.title(name) : kind === 'categoria' ? w.catTitle(name) : w.storeTitle(name) }}</h1>
       <p v-if="intro" class="lp__lede">{{ intro }}</p>
-      <p v-if="day && deals.length" class="lp__lede">{{ w.lede(deals.length, formatDay(day.date, locale)) }}</p>
+      <p v-if="kind !== 'tema' && day && deals.length" class="lp__lede">{{ w.lede(deals.length, formatDay(day.date, locale)) }}</p>
       <p v-if="feed" class="lp__rss"><a :href="feed" hreflang="es" type="application/rss+xml">{{ kind === 'categoria' ? w.rssCat : w.rssStore }}</a></p>
     </header>
+    <TopicTabs v-if="kind === 'tema' && day" :deals="day.deals" :current="topic?.id ?? ''" />
 
     <DealExplorer
-      v-if="day && deals.length" :key="`${kind}-${slug}`" :deals="deals" :generated-at="day.generatedAt" :title="w.explorer"
+      v-if="day && deals.length" :key="`${kind}-${slug}`" :deals="deals" :generated-at="day.generatedAt" :title="w.explorer" :quiet-title="kind === 'tema'"
     />
     <section v-else class="calm">
       <p class="calm__big">{{ w.empty }}</p>

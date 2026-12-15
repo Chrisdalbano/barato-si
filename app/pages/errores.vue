@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { LocationQuery } from 'vue-router'
 
-definePageMeta({ alias: ['/en/errores'] })
+definePageMeta({ alias: ['/en/price-errors'] })
 
 const { locale, t, lp } = useLang()
 usePageSeo('errores', { es: 'Errores de precio', en: 'Price errors' })
 
 const data = await useErrors()
+// The tabs count today's whole list, like the home page.
+const day = await useToday()
 const oracle = await useOracle()
 provideOracle(oracle)
 const all = computed(() => data.value?.deals ?? [])
@@ -67,7 +69,6 @@ const groups = computed(() => TIER_IDS
 <template>
   <div class="wrap">
     <header class="hunt__head">
-      <p class="eyebrow">{{ t.errors.eyebrow }}</p>
       <h1 class="hunt__title">{{ t.errors.title }}<span class="hunt__dot" aria-hidden="true">.</span></h1>
       <p class="hunt__lede">{{ t.errors.lede }}</p>
       <p class="hunt__warn">{{ t.errors.warn }}</p>
@@ -77,6 +78,7 @@ const groups = computed(() => TIER_IDS
         <span class="hunt__time">{{ t.errors.updated }} <time :datetime="data.generatedAt">{{ formatGenerated(data.generatedAt, locale) }}</time>. {{ t.errors.every3h }}</span>
       </p>
     </header>
+    <TopicTabs v-if="day" :deals="day.deals" current="errores" />
 
     <section v-if="all.length" class="hunt" aria-labelledby="hunt-list">
       <h2 id="hunt-list" class="sr-only">{{ t.errors.listSr }}</h2>
@@ -131,7 +133,6 @@ const groups = computed(() => TIER_IDS
       <section class="calm">
         <p class="calm__big">{{ t.errors.emptyBig }}</p>
         <p>{{ t.errors.emptyBody }}</p>
-        <p class="calm__lore">{{ t.lore.errorsEmpty }}</p>
       </section>
 
       <section v-if="recent.length" class="tier" aria-labelledby="recent-title">
@@ -155,12 +156,10 @@ const groups = computed(() => TIER_IDS
       </section>
 
       <p class="hunt__rss">
-        {{ t.errors.rssLead }} <a href="/errors.xml">errors.xml</a>.
+        {{ t.errors.rssLead }} <a :href="locale === 'en' ? '/en/errors.xml' : '/errors.xml'">RSS</a>.
         {{ t.errors.rssTail }} <NuxtLink :to="lp('/')">{{ t.errors.home }}</NuxtLink>.
       </p>
     </template>
-
-    <p class="hunt__hub"><NuxtLink :to="lp('/black-friday')">{{ t.hub.link }}</NuxtLink> <span aria-hidden="true">&rarr;</span></p>
   </div>
 </template>
 
@@ -204,15 +203,12 @@ const groups = computed(() => TIER_IDS
 .calm { padding: clamp(24px, 4vw, 48px) 0; max-width: var(--container-max-prose); color: var(--fg-secondary); }
 .calm__big { margin: 0 0 8px; font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 600; letter-spacing: -0.025em; color: var(--fg-primary); }
 
-.calm__lore { margin-top: 10px; font-size: 0.8125rem; font-style: italic; color: var(--fg-muted); }
 .tier__title--big { font-size: clamp(1.25rem, 2.2vw, 1.5rem); letter-spacing: -0.02em; }
 .tier__tag { font-size: 0.875rem; font-weight: 500; letter-spacing: 0; color: var(--fg-secondary); }
 /* The closest-today list is visibly not the error list: muted rules, no accent. */
 .tier--near :deep(.er) { border-left: 1px dashed var(--border-strong); padding-left: 16px; }
 .tier--near :deep(.er .flag) { color: var(--fg-secondary); }
 .hunt__rss { margin: clamp(24px, 3vw, 36px) 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--fg-secondary); }
-.hunt__hub { margin: clamp(20px, 3vw, 28px) 0 0; font-size: 0.875rem; color: var(--fg-secondary); }
-.hunt__hub a { color: var(--fg-primary); text-underline-offset: 3px; }
 
 @media (max-width: 640px) {
   .hunt__strip { column-gap: 14px; }

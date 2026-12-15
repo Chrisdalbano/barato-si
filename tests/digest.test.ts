@@ -3,15 +3,12 @@ import { mkdtemp, mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildWeek, isoWeek, weekCopy, weekText, dropLine, lowLine } from '../lib/digest'
-import { HOUSE_RULES_EN, HOUSE_RULES_ES } from '../lib/don-centavo'
 import { categories } from '../lib/categorize'
 import { feedItems } from '../lib/feeds'
 import { scorecard, type OracleLog } from '../lib/oracle'
 import { feedList, retainCollected, sliceFeed, sliceFeeds, SLICE_FEED_MAX, weekRss, writeOutputs } from '../scripts/outputs'
 import type { OracleFile, PriceLedger } from '../lib/types'
 import { deal } from './helpers'
-import { es } from '../app/i18n/es'
-import { en } from '../app/i18n/en'
 
 const now = new Date('2026-11-04T12:00:00Z')
 const TODAY = '2026-11-04'
@@ -78,11 +75,6 @@ describe('the weekly digest', () => {
     expect(c.forecast.lines.join(' ')).toContain('Las primeras notas llegan el 19 nov.')
     expect(weekCopy(w, 'en').forecast.lines.join(' ')).toContain('The first grades arrive on Nov 19.')
   })
-  it('rotates Don Centavo\'s rule with the ISO week, from the shared list the site uses', () => {
-    expect(w.rule).toEqual({ n: 4, es: HOUSE_RULES_ES[3], en: HOUSE_RULES_EN[3] })
-    expect(es.lore.rules).toEqual(HOUSE_RULES_ES)
-    expect(en.lore.rules).toEqual(HOUSE_RULES_EN)
-  })
   it('says so when the week is short, and when it is quiet', () => {
     expect(weekCopy(w, 'es').thin).toBe('Semana corta: solo hay 4 días publicados en esta ventana. Lo que sigue es lo que hay.')
     const empty = buildWeek({ archives: [], ledger: ledgerOf({}), now })
@@ -115,7 +107,7 @@ describe('the weekly digest', () => {
     expect(feedItems(xml)).toHaveLength(1)
     expect(xml).toContain('<guid isPermaLink="false">barato.si/semana/2026-W45</guid>')
     expect(xml).toContain('<atom:link href="https://barato.si/semana.xml" rel="self"')
-    expect(xml).toContain('La semana de Don Centavo, 29 oct – 4 nov')
+    expect(xml).toContain('La semana, 29 oct – 4 nov')
     expect(xml).not.toMatch(/<description>[^<]*<[a-z]/)
   })
 })
@@ -168,10 +160,17 @@ describe('outputs with the digest and feeds', () => {
       await writeOutputs(root, file, { week })
       expect(JSON.parse(await readFile(join(root, 'api/week.json'), 'utf8'))).toEqual(week)
       expect(feedItems(await readFile(join(root, 'semana.xml'), 'utf8'))).toHaveLength(1)
+      for (const name of ['feed', 'errors', 'week']) {
+        const xml = await readFile(join(root, 'en', name + '.xml'), 'utf8')
+        expect(xml).toContain('<language>en</language>')
+        expect(xml).not.toMatch(/(?<!\r)\n/)
+        expect(xml).toContain(`https://barato.si/en/${name}.xml`)
+      }
       expect((await readdir(join(root, 'feeds/tienda'))).sort()).toEqual(['amazon.xml', 'woot.xml'])
       expect(await readdir(join(root, 'feeds/categoria'))).toHaveLength(categories.length)
       const llms = await readFile(join(root, 'llms.txt'), 'utf8')
-      for (const text of ['https://barato.si/api/week.json', 'https://barato.si/semana.xml', '## Feeds de hoy', 'https://barato.si/feeds/categoria/electronica.xml — Electrónica (1)', 'https://barato.si/feeds/tienda/amazon.xml — Amazon (1)']) expect(llms).toContain(text)
+      expect(llms.indexOf('## English')).toBeLessThan(llms.indexOf('## Español'))
+      for (const text of ['https://barato.si/en/week.xml', 'https://barato.si/en/errors.xml', 'https://barato.si/en/feed.xml', 'https://barato.si/api/week.json', 'https://barato.si/semana.xml', '## Feeds de hoy', 'https://barato.si/feeds/categoria/electronica.xml — Electrónica (1)', 'https://barato.si/feeds/tienda/amazon.xml — Amazon (1)']) expect(llms).toContain(text)
       const map = await readFile(join(root, 'sitemap.xml'), 'utf8')
       for (const loc of ['semana/', 'en/week/', 'anunciate/', 'en/advertise/', 'semana.xml', 'api/week.json']) expect(map).toContain(`<loc>https://barato.si/${loc}</loc>`)
     } finally { await rm(root, { recursive: true }) }

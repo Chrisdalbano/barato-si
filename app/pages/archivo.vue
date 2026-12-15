@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DayView } from '~/composables/useDeals'
 
-definePageMeta({ alias: ['/en/archivo'] })
+definePageMeta({ alias: ['/en/archive'] })
 
 const { locale, t, lp } = useLang()
 usePageSeo('archivo', { es: 'Archivo', en: 'Archive' })

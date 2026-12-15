@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { dropDetail, errorDetail, lowDetail, weekCopy, weekTitle } from '~~/lib/digest'
-import type { WeekDeal } from '~~/lib/types'
+import type { WeekDeal, WeekFile } from '~~/lib/types'
 
-// "La semana de Don Centavo": the pipeline rebuilds public/api/week.json on every
+// The weekly digest: the pipeline rebuilds public/api/week.json on every
 // run (lib/digest.ts) and this page renders it. Every sentence with a number comes
 // from weekCopy(), the same function that writes /semana.xml, so the page and the
 // feed never disagree. Rows have fixed-size pictures: nothing moves when they load.
@@ -15,6 +15,11 @@ const week = await useWeek()
 const w = computed(() => week.value ?? null)
 const c = computed(() => (w.value ? weekCopy(w.value, locale.value) : null))
 
+// Evidence in the page's language; English rows without English lines show none.
+type WeekError = WeekFile['errors'][number]
+const lines = (x: WeekError) => (locale.value === 'en' ? x.signalsEn ?? [] : x.signals)
+const note = (x: WeekError) => (locale.value === 'en' ? x.noteEn : x.note)
+
 const out = useOutbound()
 const href = (d: WeekDeal) => out.href(d)
 const rel = (d: WeekDeal) => out.rel(d)
@@ -25,11 +30,11 @@ const pct = (v: number) => formatDiscount(v, locale.value)
   <div class="wrap wk">
     <header class="wk__head">
       <p class="eyebrow">{{ t.week.eyebrow }}</p>
-      <h1 class="wk__title">{{ c?.title ?? t.next.week }}<span class="wk__dot" aria-hidden="true">.</span></h1>
+      <h1 class="wk__title">{{ c?.title ?? t.week.eyebrow }}<span class="wk__dot" aria-hidden="true">.</span></h1>
       <p v-if="w && c" class="wk__range"><time :datetime="w.from">{{ c.range }}</time></p>
       <p v-if="c" class="wk__lede">{{ c.lede }}</p>
       <p v-if="c?.thin" class="wk__thin">{{ c.thin }}</p>
-      <p class="wk__rss"><a href="/semana.xml" hreflang="es">{{ t.week.rss }}</a> <span>{{ t.week.rssNote }}</span></p>
+      <p class="wk__rss"><a :href="locale === 'en' ? '/en/week.xml' : '/semana.xml'">{{ t.week.rss }}</a> <span>{{ t.week.rssNote }}</span></p>
     </header>
 
     <template v-if="w && c">
@@ -74,10 +79,10 @@ const pct = (v: number) => formatDiscount(v, locale.value)
             <div class="wk__body">
               <a class="wk__name" :href="href(x.deal)" :rel="rel(x.deal)" target="_blank">{{ weekTitle(x.deal.title) }}</a>
               <p class="wk__meta"><span class="wk__store">{{ x.deal.store }}</span> {{ errorDetail(x, locale) }}</p>
-              <ul v-if="x.signals.length" class="wk__signals" :aria-label="t.week.signals" lang="es">
-                <li v-for="s in x.signals" :key="s">{{ s }}</li>
+              <ul v-if="lines(x).length" class="wk__signals" :aria-label="t.week.signals">
+                <li v-for="s in lines(x)" :key="s">{{ s }}</li>
               </ul>
-              <p v-if="x.note" class="wk__ai">{{ c.errors.notePrefix }}: <q lang="es">{{ x.note }}</q></p>
+              <p v-if="note(x)" class="wk__ai">{{ c.errors.notePrefix }}: <q>{{ note(x) }}</q></p>
             </div>
             <span class="wk__fig wk__fig--err">{{ x.errorScore }}</span>
           </li>
@@ -90,12 +95,6 @@ const pct = (v: number) => formatDiscount(v, locale.value)
         <p v-for="line in c.forecast.lines" :key="line" class="wk__line">{{ line }}</p>
         <p class="wk__note"><NuxtLink :to="locale === 'en' ? '/en/si' : '/si'">.si</NuxtLink></p>
       </section>
-
-      <aside class="wk__rule" :aria-label="t.lore.eyebrow">
-        <p class="eyebrow">{{ t.lore.eyebrow }}</p>
-        <p class="wk__ruletext">{{ c.rule }}</p>
-        <p class="wk__sig"><span aria-hidden="true">—</span> {{ c.signature }}</p>
-      </aside>
 
       <p class="wk__fine">{{ t.week.updated }} <time :datetime="w.generatedAt">{{ formatGenerated(w.generatedAt, locale) }}</time></p>
     </template>
@@ -139,10 +138,6 @@ const pct = (v: number) => formatDiscount(v, locale.value)
 .wk__fig--quiet { color: var(--fg-secondary); }
 .wk__fig--err { color: var(--fg-primary); }
 
-.wk__rule { margin: 8px 0 0; padding: 18px 0; border-top: 2px solid var(--fg-primary); border-bottom: 1px solid var(--border); }
-.wk__rule .eyebrow { margin: 0 0 6px; }
-.wk__ruletext { margin: 0; max-width: 40ch; font-size: clamp(1.25rem, 2.4vw, 1.75rem); line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; }
-.wk__sig { margin: 8px 0 0; font-size: 0.875rem; color: var(--fg-secondary); }
 .wk__fine { margin: 16px 0 0; font-size: 0.75rem; color: var(--fg-muted); }
 .calm { padding: clamp(40px, 6vw, 80px) 0; border-top: 2px solid var(--fg-primary); max-width: var(--container-max-prose); color: var(--fg-secondary); }
 .calm__big { margin: 0; font-size: clamp(1.25rem, 2.5vw, 1.75rem); font-weight: 600; letter-spacing: -0.03em; color: var(--fg-primary); }

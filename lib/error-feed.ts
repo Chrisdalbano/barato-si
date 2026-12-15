@@ -27,7 +27,12 @@ export function recentCandidates(archives: { date: string; deals: Deal[] }[], to
   for (const file of [...archives].filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date >= cutoff && f.date < today).sort((a, b) => b.date.localeCompare(a.date))) {
     const at = new Date(file.date + 'T12:00:00Z')
     const candidates = (file.deals || []).filter(d => typeof d?.id === 'string' && Number.isFinite(d.price) && (d.errorScore ?? 0) >= ERROR_THRESHOLD)
-      .map(d => { const c = { ...d, category: categorize(d.title, d.category, d.store) }; return { ...c, ...scoreDeal(c, at, c.history) } })
+      .map(d => {
+        const c = { ...d, category: categorize(d.title, d.category, d.store) }
+        const scored = { ...c, ...scoreDeal(c, at, c.history) }
+        if (!d.errorSignalsEn) delete scored.errorSignalsEn
+        return scored
+      })
       .filter(d => d.errorScore >= ERROR_THRESHOLD && !isGame(d))
       .sort((a, b) => b.errorScore - a.errorScore || a.id.localeCompare(b.id))
     for (const d of candidates) {

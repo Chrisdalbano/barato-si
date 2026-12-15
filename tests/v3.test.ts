@@ -4,7 +4,7 @@ import { readFile, mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { productKey, brandOf, brandTier, isDirect } from '../lib/identity'
-import { emptyLedger, mergeLedger, pruneLedger, seedLedger } from '../lib/ledger'
+import { encodeLedger, emptyLedger, mergeLedger, pruneLedger, seedLedger } from '../lib/ledger'
 import { resolveReference } from '../lib/reference'
 import { scoreDeal } from '../lib/rank'
 import { applyGate, diversify, evidenceOf, rejection } from '../lib/interest'
@@ -37,7 +37,7 @@ it('keeps daily lows without mutation, excludes games and currencies, prunes and
  const pruned=pruneLedger(next,new Date('2027-03-02'))
  expect(pruned.products).toEqual({})
  const capped=pruneLedger(next,now,230)
- expect(new TextEncoder().encode(JSON.stringify(capped)+'\r\n').length).toBeLessThanOrEqual(230)
+ expect(new TextEncoder().encode(encodeLedger(capped)).length).toBeLessThanOrEqual(230)
 })
 it('uses a prior-day median without list price, even after merging today',()=>{
  const ledger=mergeLedger(seedLedger(archive,now),[laptop],now)
@@ -233,12 +233,14 @@ describe('price freshness (2026-11-02)', () => {
     expect(rejection(row({ publishedAt: hoursAgo(30), source: 'CamelCamelCamel', errorScore: 80 }), now)).toBe('stale-price')
   })
   const camel = (cells: string) => '<title>Shark | x</title><table><tr><td>Amazon</td><td>$200.00 (Mar 30, 2026)</td><td>$900.00 (Aug 31, 2026)</td><td>' + cells + '</td><td>$500.00</td></tr></table>'
-  const cand = (o = {}) => row({ price: 279.99, errorScore: 56, errorSignals: ['a'], reference: { price: 1299.99, kind: 'source-previous', note: 'n' }, ...o })
+  const cand = (o = {}) => row({ price: 279.99, errorScore: 56, errorSignals: ['a'], errorSignalsEn: ['b'], reference: { price: 1299.99, kind: 'source-previous', note: 'n' }, ...o })
   it('corrects a moved candidate price, which ends the false alarm', async () => {
     const [d] = await verifyCandidates([cand()], async () => camel('$989.99'), now)
     expect(d!.price).toBe(989.99)
     expect(d!.errorScore).toBeLessThan(40)
     expect(d!.errorSignals.at(-1)).toMatch(/corregido/)
+    expect(d!.errorSignalsEn?.at(-1)).toMatch(/updated/)
+    expect(d!.errorSignalsEn).toHaveLength(d!.errorSignals.length)
   })
   it('confirms a matching price, drops a vanished one, and leaves failures alone', async () => {
     expect((await verifyCandidates([cand()], async () => camel('$279.99'), now))[0]!.errorSignals.at(-1)).toMatch(/confirmado/)
@@ -246,5 +248,6 @@ describe('price freshness (2026-11-02)', () => {
     const [d] = await verifyCandidates([cand()], async () => { throw new Error('403') }, now)
     expect(d!.price).toBe(279.99)
     expect(d!.errorSignals.at(-1)).toMatch(/sin comprobar/)
+    expect(d!.errorSignalsEn?.at(-1)).toMatch(/unverified/)
   })
 })

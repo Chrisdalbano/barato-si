@@ -12,3 +12,4 @@ data/private/*
 # Rebuilt by every pipeline run (npm run deals) and deployed from the build; not committed.
 public/feeds/
 public/semana.xml
+public/en/week.xml

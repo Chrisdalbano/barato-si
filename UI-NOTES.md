@@ -594,3 +594,14 @@ Branch `v4.2-return-visits`, not merged.
 - **Not changed:** the home page still shows direct links only by default (owner decision, 2026-11-02), so DealNews rows, including all travel, appear only with "Incluir enlaces de intermediarios".
 
 **Verified:** in Chrome on a local static server at 1568 px: grid first, tags and legend drawn, facets list the new categories. **Not verified:** see NOTES.md.
+
+## v6: finds first, English in English (2026-12-15)
+
+- Don Centavo is gone from the site: cards, rules, the line on `/si`, the empty state and the weekly rule. Earlier entries in this file describe him as history only.
+- Home order: title and one line of facts, kind-of-find tabs, the error board (only when a candidate exists), the feed, then the carousels, sponsor slot and sources. The next-run countdown was removed because GitHub does not run on a fixed clock; copy says "several times a day".
+- `TopicTabs` + `app/utils/topics.ts`: tabs read `lib/topics.ts`. An empty topic has no tab and no page; price errors always shows its count, zero included, and links to its own page.
+- New pages: `/tema/<slug>` (`/en/topic/<slug>`), `/tiendas` (`/en/stores`), `/guardadas` (`/en/saved`, noindex). Saved finds are localStorage only (`useSaved`), keep the price at the moment of saving and compare it with today's file.
+- `DealCard`: the price leads, with the reference struck through. "Save $X" appears only against an observed or reported price, never the seller's own list price. `SeriesDots` plots observed days as dots with no joining line, since the days between were not seen.
+- English evidence comes from `errorSignalsEn` and `ai.noteEn`. An English page never falls back to the Spanish text; an old row without English lines shows none.
+- English paths: `/en/price-errors` and `/en/archive`. `/en/errores` and `/en/archivo` are prerendered as forwarding pages.
+- The oracle, archive and API moved to the footer. The header is Today, Price errors, Stores, This week, Saved. On phones the language switch sits on the brand row.

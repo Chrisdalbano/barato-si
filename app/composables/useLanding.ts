@@ -61,7 +61,7 @@ export function useLandingLinks() {
  */
 export function shareTarget(d: Pick<DealView, 'id' | 'category' | 'store'>, loc: 'es' | 'en', on: 'errors' | 'list'): string {
   const tail = `?ref=share#${dealAnchor(d.id)}`
-  if (on === 'errors') return `${SITE}${loc === 'en' ? '/en/errores/' : '/errores/'}${tail}`
+  if (on === 'errors') return `${SITE}${loc === 'en' ? '/en/price-errors/' : '/errores/'}${tail}`
   const page = (d.category ? categoryPath(d.category, loc) : null) ?? storePath(d.store ?? '', loc)
   return page ? `${SITE}${page}${tail}` : `${SITE}${loc === 'en' ? '/en/' : '/'}`
 }

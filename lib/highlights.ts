@@ -2,7 +2,8 @@
 // line; a slot with fewer than 3 deals is dropped rather than padded. Observed evidence (our own
 // price ledger) outranks a seller's list price wherever both exist.
 import type { Deal, HighlightSlot, HighlightsFile, PriceLedger } from './types.ts'
-import { evidenceOf, isGame } from './interest.ts'
+import { recordedLow } from './topics.ts'
+import { depthFor, evidenceOf, isGame } from './interest.ts'
 
 export const SLOT_MIN = 3
 export const SLOT_MAX = 12
@@ -43,9 +44,7 @@ export function buildHighlights(deals: Deal[], ledger: PriceLedger | undefined, 
       noteEn: 'At or below the lowest price of at least 3 observed days, in a series that actually moved (5% or more between low and high).',
       pick: ds => ds.filter(d => {
         const rows = priorRows(d, ledger, today)
-        if (rows.length < 3) return false
-        const min = Math.min(...rows.map(r => r.p)), max = Math.max(...rows.map(r => r.p))
-        return d.price <= min + 1e-9 && max >= min * 1.05
+        return recordedLow(d.price, rows)
       }).sort(by(d => 1 - d.price / Math.max(...priorRows(d, ledger, today).map(r => r.p)))),
     },
     {
@@ -53,7 +52,7 @@ export function buildHighlights(deals: Deal[], ledger: PriceLedger | undefined, 
       noteEs: 'GPU, mini PC, Mac Studio/mini y equipos con NPU, al menos un 10 % bajo su referencia. Ordenados por la fuerza de la evidencia: lo observado pesa más que el precio de lista.',
       noteEn: 'GPUs, mini PCs, Mac Studio/mini and NPU machines, at least 10% under their reference. Ordered by strength of evidence: observed prices weigh more than list prices.',
       pick: ds => ds.filter(d => AI_HARDWARE.test(d.title) && !ACCESSORY.test(d.title.replace(AI_HARDWARE, ' '))
-        && Math.max(d.referenceDiscountPct || 0, d.discountPct || 0) >= 10).sort(by(d => evidenceOf(d))),
+        && depthFor(d) >= 10).sort(by(d => evidenceOf(d))),
     },
     {
       id: 'menos-de-25', titleEs: 'Menos de 25 USD, con pruebas', titleEn: 'Under $25, with evidence',

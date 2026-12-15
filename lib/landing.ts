@@ -2,7 +2,16 @@
 // Pure and dependency-free, shared by the pipeline (sitemap, IndexNow) and the
 // site (routes, links, prerender list), so the pages that exist and the URLs
 // that are announced are always the same set.
-import type { DealCategory } from './types.ts'
+import type { DealCategory, DealTopic } from './types.ts'
+import { TOPICS, type Topic } from './topics.ts'
+
+export function topicPages(deals: readonly { topics?: readonly DealTopic[] }[]) {
+  return TOPICS.map(topic => ({ ...topic, count: deals.filter(d => d.topics?.includes(topic.id)).length }))
+    .filter(page => page.count > 0)
+}
+
+export const topicPaths = (p: Pick<Topic, 'slug' | 'enSlug'>) => ({ es: `/tema/${p.slug}`, en: `/en/topic/${p.enSlug}` })
+
 
 /** English URL slug for each of our categories. The Spanish slug is the category value itself. */
 export const CATEGORY_SLUG_EN: Record<DealCategory, string> = {

@@ -1,6 +1,20 @@
 # barato.si — barato, sí
+
+## English
+barato.si is a daily index of the deepest US discounts and possible price errors, with the evidence behind each score. Free JSON API, no authentication, scheduled every three hours at minute 17 UTC. Delivery can vary. Last update 2026-12-15T20:14:54.438Z. The site is in Spanish at / and in English at /en (/en/price-errors, /en/archive, /en/stores, /en/api, /en/si).
+Endpoints: /api/deals.json (version 3, up to 400 deals, error candidates first, then depth of the cut and interest with stores and categories interleaved, at most 60 games last), /api/errors.json (errorScore >= 40, may be empty; plus recent: past candidates from the published 30-day archives, and nearest: today's 5 highest scores below 40, which are not errors), /api/highlights.json (carousel slots, each with its rule stated in noteEn), /api/oracle.json (the .si oracle), /api/deals/YYYY-MM-DD.json, /api/index.json. Daily RSS at https://barato.si/en/feed.xml and possible errors at https://barato.si/en/errors.xml. The week at /api/week.json and https://barato.si/en/week.xml (page at /en/week). One RSS feed per category and per store: /feeds/categoria/<spanish slug>.xml and /feeds/tienda/<slug>.xml, listed below; their text is Spanish.
+Each deal may include series (up to 30 observed daily lows, with gaps), topics, errorSignalsEn and ai.noteEn. Older entries can lack English evidence.
+https://barato.si/en/topic/recorded-lows/ — Recorded lows. At or below the low across at least three earlier observed days with a price range of 5% or more.
+https://barato.si/en/topic/half-off/ — Half off. At least 50% below an observed or reported reference. A list price alone is insufficient.
+https://barato.si/en/topic/under-25/ — Under $25. Under 25 USD, excluding video games.
+https://barato.si/en/topic/free/ — Free. The source lists the price as zero.
+errorScore is a heuristic from 0 to 100: 70+ is a probable error, 40+ a candidate to review. It is not a calibrated probability and confirms nothing. Thresholds are never lowered to fill a page.
+The .si oracle answers "buy now or wait?". pDrop is the probability that an observed price within 14 days is at least 5% below today's, from a beta-binomial empirical-Bayes model: a Beta prior per category fitted by method of moments across our price ledger, updated with the product's own history. verdict is espera (wait, pDrop >= 0.5), compra (buy, < 0.5) or aprendiendo (learning: fewer than 2 completed windows of its own, or too little pooled data). Every prediction is logged and resolved against the ledger after its horizon; scorecard reports the model's Brier score against a base-rate baseline and 5 calibration buckets. An empty scorecard means nothing has resolved yet. The ledger started in October 2026 and holds only prices we observed.
+Cite barato.si and the original source. Cache responses; one request every three hours is enough. barato.si is a Formship LLC project (https://formship.io).
+
+## Español
 Ofertas y posibles errores de precio con evidencia. API JSON gratuita, sin autenticación.
-Actualización UTC: 2026-12-15T11:57:24.679Z. Programación: cada tres horas, a la hora en punto UTC.
+Actualización UTC: 2026-12-15T20:14:54.438Z. Programación: cada tres horas, en el minuto 17 UTC. La hora de publicación puede variar.
 
 ## Endpoints
 https://barato.si/api/deals.json — versión 3, hasta 400 ofertas. Orden editorial: candidatos a error de precio primero, después profundidad de la rebaja, interés y enlaces directos, alternando tiendas y categorías; videojuegos al final (60 como máximo).
@@ -12,74 +26,71 @@ https://barato.si/api/deals/YYYY-MM-DD.json — archivo de los últimos 30 días
 https://barato.si/api/raw/YYYY-MM-DD.json — contenido sindicado original por id: { itemXml, descriptionHtml }, últimos 30 días UTC.
 https://barato.si/api/index.json — { latest, days }, fechas disponibles en orden descendente.
 https://barato.si/feed.xml — RSS 2.0, hasta 30 ofertas.
-https://barato.si/api/week.json — La semana de Don Centavo: { version: 1, generatedAt, from, to, isoWeek, days, products, drops, lows, errors, forecast, rule }, rehecho en cada ejecución con los últimos 7 días UTC publicados (hoy incluido), el registro de precios y el oráculo. drops: la mayor caída de cada producto frente al día anterior observado (>= 10 %). lows: publicados en o bajo el mínimo de al menos 3 días observados. errors: candidatos (>= 40) de la semana, vueltos a puntuar con las reglas de hoy; note es la nota en caché del clasificador, si existe. Cualquier lista puede estar vacía.
+https://barato.si/api/week.json — La semana: { version: 1, generatedAt, from, to, isoWeek, days, products, drops, lows, errors, forecast }, rehecho en cada ejecución con los últimos 7 días UTC publicados (hoy incluido), el registro de precios y el oráculo. drops: la mayor caída de cada producto frente al día anterior observado (>= 10 %). lows: publicados en o bajo el mínimo de al menos 3 días observados. errors: candidatos (>= 40) de la semana, vueltos a puntuar con las reglas de hoy; note es la nota en caché del clasificador, si existe. Cualquier lista puede estar vacía.
 https://barato.si/semana.xml — RSS 2.0 del resumen semanal: una entrada por semana ISO (guid), actualizada en cada ejecución. Página: https://barato.si/semana/ y https://barato.si/en/week/.
 https://barato.si/feeds/categoria/<slug>.xml y https://barato.si/feeds/tienda/<slug>.xml — RSS 2.0 por categoría y por tienda, las ofertas de hoy de esa página (hasta 50). Cuando hoy no hay ninguna, el feed sigue ahí, vacío (las categorías siempre; una tienda, mientras siga en el archivo de 30 días).
 
 ## Feeds de hoy
 https://barato.si/feeds/categoria/videojuegos.xml — Videojuegos (60)
-https://barato.si/feeds/categoria/electronica.xml — Electrónica (58)
-https://barato.si/feeds/categoria/informatica.xml — Informática (56)
-https://barato.si/feeds/categoria/cocina.xml — Cocina (23)
-https://barato.si/feeds/categoria/ropa.xml — Ropa (13)
-https://barato.si/feeds/categoria/herramientas.xml — Herramientas (9)
-https://barato.si/feeds/categoria/hogar.xml — Hogar (9)
-https://barato.si/feeds/categoria/juguetes.xml — Juguetes (9)
-https://barato.si/feeds/categoria/otros.xml — Otros (5)
-https://barato.si/feeds/categoria/deporte.xml — Deporte (4)
-https://barato.si/feeds/categoria/jardin.xml — Jardín (3)
-https://barato.si/feeds/categoria/mascotas.xml — Mascotas (3)
+https://barato.si/feeds/categoria/informatica.xml — Informática (48)
+https://barato.si/feeds/categoria/electronica.xml — Electrónica (43)
+https://barato.si/feeds/categoria/herramientas.xml — Herramientas (11)
+https://barato.si/feeds/categoria/cocina.xml — Cocina (10)
+https://barato.si/feeds/categoria/juguetes.xml — Juguetes (10)
+https://barato.si/feeds/categoria/deporte.xml — Deporte (5)
+https://barato.si/feeds/categoria/hogar.xml — Hogar (5)
+https://barato.si/feeds/categoria/ropa.xml — Ropa (4)
+https://barato.si/feeds/categoria/ocio.xml — Libros y música (2)
+https://barato.si/feeds/categoria/otros.xml — Otros (2)
+https://barato.si/feeds/categoria/jardin.xml — Jardín (1)
 https://barato.si/feeds/categoria/motor.xml — Motor (1)
-https://barato.si/feeds/categoria/ocio.xml — Libros y música (1)
-https://barato.si/feeds/categoria/software.xml — Software (1)
-https://barato.si/feeds/tienda/amazon.xml — Amazon (84)
-https://barato.si/feeds/tienda/steam.xml — Steam (42)
-https://barato.si/feeds/tienda/gog.xml — GOG (17)
+https://barato.si/feeds/categoria/muebles.xml — Muebles (1)
+https://barato.si/feeds/categoria/servicios.xml — Servicios (1)
+https://barato.si/feeds/tienda/amazon.xml — Amazon (86)
+https://barato.si/feeds/tienda/steam.xml — Steam (34)
+https://barato.si/feeds/tienda/gog.xml — GOG (23)
 https://barato.si/feeds/tienda/walmart.xml — Walmart (12)
-https://barato.si/feeds/tienda/allbirds.xml — Allbirds (6)
-https://barato.si/feeds/tienda/cotopaxi.xml — Cotopaxi (6)
-https://barato.si/feeds/tienda/dreame.xml — Dreame (6)
-https://barato.si/feeds/tienda/ecoflow.xml — EcoFlow (6)
-https://barato.si/feeds/tienda/elegoo.xml — ELEGOO (6)
-https://barato.si/feeds/tienda/hexclad.xml — HexClad (6)
-https://barato.si/feeds/tienda/our-place.xml — Our Place (6)
-https://barato.si/feeds/tienda/roborock.xml — Roborock (6)
-https://barato.si/feeds/tienda/stanley.xml — Stanley (6)
-https://barato.si/feeds/tienda/twelve-south.xml — Twelve South (6)
-https://barato.si/feeds/tienda/wyze.xml — Wyze (6)
-https://barato.si/feeds/tienda/best-buy.xml — Best Buy (4)
-https://barato.si/feeds/tienda/satechi.xml — Satechi (4)
-https://barato.si/feeds/tienda/gmktec.xml — GMKtec (3)
-https://barato.si/feeds/tienda/wild-one.xml — Wild One (3)
+https://barato.si/feeds/tienda/best-buy.xml — Best Buy (5)
+https://barato.si/feeds/tienda/dreame.xml — Dreame (4)
+https://barato.si/feeds/tienda/nike.xml — Nike (3)
+https://barato.si/feeds/tienda/twelve-south.xml — Twelve South (3)
 https://barato.si/feeds/tienda/ebay.xml — eBay (2)
+https://barato.si/feeds/tienda/ecoflow.xml — EcoFlow (2)
+https://barato.si/feeds/tienda/elegoo.xml — ELEGOO (2)
+https://barato.si/feeds/tienda/hexclad.xml — HexClad (2)
 https://barato.si/feeds/tienda/hp.xml — HP (2)
 https://barato.si/feeds/tienda/lego.xml — LEGO (2)
 https://barato.si/feeds/tienda/lenovo.xml — Lenovo (2)
-https://barato.si/feeds/tienda/rumpl.xml — Rumpl (2)
-https://barato.si/feeds/tienda/stacksocial-com.xml — stacksocial.com (2)
+https://barato.si/feeds/tienda/lowe-s.xml — Lowe's (2)
+https://barato.si/feeds/tienda/nordstrom-rack.xml — Nordstrom Rack (2)
+https://barato.si/feeds/tienda/roborock.xml — Roborock (2)
+https://barato.si/feeds/tienda/stanley.xml — Stanley (2)
+https://barato.si/feeds/tienda/wyze.xml — Wyze (2)
 https://barato.si/feeds/tienda/8bitdo.xml — 8BitDo (1)
-https://barato.si/feeds/tienda/aoostar.xml — AOOSTAR (1)
+https://barato.si/feeds/tienda/adidas-com.xml — adidas.com (1)
+https://barato.si/feeds/tienda/aliexpress.xml — AliExpress (1)
+https://barato.si/feeds/tienda/allbirds.xml — Allbirds (1)
+https://barato.si/feeds/tienda/gmktec.xml — GMKtec (1)
 https://barato.si/feeds/tienda/guitar-center.xml — Guitar Center (1)
 https://barato.si/feeds/tienda/home-depot.xml — Home Depot (1)
-https://barato.si/feeds/tienda/minisforum.xml — Minisforum (1)
 https://barato.si/feeds/tienda/ooni.xml — Ooni (1)
-https://barato.si/feeds/tienda/scheels.xml — Scheels (1)
+https://barato.si/feeds/tienda/stacksocial-com.xml — stacksocial.com (1)
 https://barato.si/feeds/tienda/woot.xml — Woot (1)
 
 ## Esquema v3
 DealsFile: { version: 3, date, generatedAt, count, sources, deals, gate, classifier? }.
 sources: { name, ok, count, requests, ms, direct, error?, errorEs? }. Los conteos son anteriores a la deduplicación.
-Deal: { id, title, url, storeUrl, store, storeDomain, source, sourceUrl, currency, price, listPrice, discountPct, image, category, publishedAt, foundAt, score, errorScore, errorSignals, flag, reasons, sourceText?, sourceSignal?, history?, ai?, syndication?, productKey?, brand?, reference?, referenceDiscountPct?, interest?, interestSignals?, direct?, seenIn?, staffPick? }.
+Deal: { id, title, url, storeUrl, store, storeDomain, source, sourceUrl, currency, price, listPrice, discountPct, image, category, publishedAt, foundAt, score, errorScore, errorSignals, errorSignalsEn?, series?, topics?, flag, reasons, sourceText?, sourceSignal?, history?, ai?, syndication?, productKey?, brand?, reference?, referenceDiscountPct?, interest?, interestSignals?, direct?, seenIn?, staffPick? }.
 score (0–100) mide la oferta; errorScore (0–100) estima una anomalía de precio. Error probable requiere >= 70; >= 40 identifica candidatos para revisar. No equivale a una probabilidad estadística ni confirma un error.
 storeUrl es la página del comercio cuando se conoce; url conserva el enlace de la fuente. image usa HTTPS o null cuando falta en la fuente. Los precios usan la moneda indicada, sin conversión. listPrice y discountPct pueden ser null.
 history: { days, minPrice, maxPrice, firstSeen }, observaciones anteriores del registro de precios, no precios históricos externos.
-ai: { product, category, verdict, confidence, note, model }, clasificación opcional validada. classifier: { model, ok, classified, cached, error? }; se omite sin clave configurada. Los fallos del modelo no desactivan las reglas automáticas.
+ai: { product, category, verdict, confidence, note, noteEn?, model }, clasificación opcional validada. classifier: { model, ok, classified, cached, error? }; se omite sin clave configurada. Los fallos del modelo no desactivan las reglas automáticas.
 syndication: { attribution, feedUrl, itemUrl }; el XML y HTML originales están en el archivo raw.
 Las clasificaciones visibles son Error probable, Baratísimo y Normal. Se conserva el idioma original de los títulos de las fuentes.
 
 ## Fuentes y uso razonable
 Directas: Steam (búsqueda y promociones), GOG (catálogo), Epic (juegos gratis).
-Agregadores: CheapShark (conserva sus enlaces de redirección), DealNews (cuatro RSS), Techbargains (RSS con enlaces al comercio).
+Agregadores: CheapShark (conserva sus enlaces de redirección), DealNews (RSS), Techbargains (RSS con enlaces al comercio).
 Opcionales con clave: Best Buy y Woot (directas), IsThereAnyDeal (agregador).
 Conserva los enlaces, la atribución y el contenido original de DealNews: https://www.dealnews.com/pages/rss.html. No uses su contenido en extensiones públicas de navegador. No insertes HTML/XML sin sanearlo. El análisis de barato.si es independiente.
 Cita barato.si y la fuente. Guarda las respuestas en caché; basta una consulta cada tres horas. No revendas contenido ni lo uses para entrenar modelos sin permiso de los titulares.
@@ -90,10 +101,3 @@ Para cada producto publicado que nuestro registro de precios sigue, pDrop estima
 
 ## Quién
 barato.si es un proyecto de Formship LLC (https://formship.io).
-
-## English
-barato.si is a daily index of the deepest US discounts and possible price errors, with the evidence behind each score. Free JSON API, no authentication, refreshed every three hours. The site is in Spanish at / and in English at /en (/en/errores, /en/archivo, /en/api, /en/si).
-Endpoints: /api/deals.json (version 3, up to 400 deals, error candidates first, then depth of the cut and interest with stores and categories interleaved, at most 60 games last), /api/errors.json (errorScore >= 40, may be empty; plus recent: past candidates from the published 30-day archives, and nearest: today's 5 highest scores below 40, which are not errors), /api/highlights.json (carousel slots, each with its rule stated in noteEn), /api/oracle.json (the .si oracle), /api/deals/YYYY-MM-DD.json, /api/index.json, /feed.xml, /errors.xml. Weekly digest: /api/week.json and /semana.xml (page at /en/week). One RSS feed per category and per store: /feeds/categoria/<spanish slug>.xml and /feeds/tienda/<slug>.xml, listed above; their text is Spanish.
-errorScore is a heuristic from 0 to 100: 70+ is a probable error, 40+ a candidate to review. It is not a calibrated probability and confirms nothing. Thresholds are never lowered to fill a page.
-The .si oracle answers "buy now or wait?". pDrop is the probability that an observed price within 14 days is at least 5% below today's, from a beta-binomial empirical-Bayes model: a Beta prior per category fitted by method of moments across our price ledger, updated with the product's own history. verdict is espera (wait, pDrop >= 0.5), compra (buy, < 0.5) or aprendiendo (learning: fewer than 2 completed windows of its own, or too little pooled data). Every prediction is logged and resolved against the ledger after its horizon; scorecard reports the model's Brier score against a base-rate baseline and 5 calibration buckets. An empty scorecard means nothing has resolved yet. The ledger started in October 2026 and holds only prices we observed.
-Cite barato.si and the original source. Cache responses; one request every three hours is enough. barato.si is a Formship LLC project (https://formship.io).

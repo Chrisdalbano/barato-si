@@ -371,3 +371,40 @@ Owner: the page carried industrial parts, replacements and office-supply items; 
 Measured on a full run (no classifier key): 22 rows rejected by the two new reasons, 391 published, non-game rows 331. The list is supply-limited outside games, not cap-limited: `publication-cap` is almost all games. Not done: a model judging appeal. CamelCamelCamel rows are still kept out of the classifier (see the robots note above); that reason was about free models logging prompts and the classifier has been on the Anthropic API since 2026-11-04, so it is the owner's call to reopen.
 
 **Verified:** `npx vitest run` 23 files / 379 passed (8 new in `tests/consumer.test.ts`); `npm run typecheck:lib` clean; one full `npm run deals` in a worktree, nothing pushed. **Not verified:** a CI run; `nuxt generate`.
+
+## 2026-12-15 (v6)
+
+Pipeline work on `v6-finds` using the existing v6 contract in `lib/types.ts`. No dependency, UI, Git index or branch changes. The only edit outside the pipeline paths was the requested `.gitignore` entry for `public/en/week.xml`, matching `public/semana.xml`.
+
+### Price history
+
+The checkout had already advanced past the audit. `node --experimental-strip-types scripts/ledger-backfill.ts` read 210 ledger versions with `git log` and `git show` plus the current file. Newest metadata wins. Older observations must match its currency and, for Shopify, the exact configuration title. Each product and UTC day keeps the lowest price and its source. The script checks for a shallow checkout, lost rows during pruning and a failed encode/decode round trip before replacing the ledger atomically.
+
+| Stage | Products | Daily observations | Bytes |
+| --- | ---: | ---: | ---: |
+| Worktree v1 before recovery | 22,027 | 34,182 | 4,999,788 |
+| Recovered, measured as v1 | 22,373 | 100,240 | 7,984,155 |
+| Recovered, written as v2 | 22,373 | 100,240 | 2,902,901 |
+| After real collection, v2 | 22,569 | 100,972 | 2,929,160 |
+
+Recovery added 66,058 observations. On disk v2 stores the title, currency, first-seen UTC epoch day and runs of [start day, length, price, source index]. A missing day, changed price or changed source ends a run. The last file contains 27,762 runs. Both versions load into the original daily `PriceLedger` shape. Callers retain the rolling 120 UTC days. Size pruning now measures the serialized UTF-8 file including CRLF and evicts whole products, first single-day products unseen for at least 30 days, then least recently seen, with deterministic ties.
+
+Net growth measured by encoding the recovered observations through Nov 30 and Dec 14 was 39,055 bytes/day over the intervening 14 complete UTC days. At that rate the 6,000,000-byte cap fits about 153 days of growth or another 78 full days after collection before any expirations. The actual history spans Oct 5 through Dec 15 (72 calendar days including archive seeds). The full 120-day window should fit at this rate. The mix of new products, title lengths and price changes can change the estimate.
+
+### Evidence, ranking and discovery
+
+- `Deal.series` has the last 2–30 real daily lows, with gaps preserved. The current day comes from fresh collection only. Topic rules use the full matching history before today. `TOPICS` exposes id, slug, enSlug, nameEs/nameEn and ruleEs/ruleEn. `topicPages(deals).map(topicPaths)` gives only today's nonempty pairs. Counts on the 204 published rows were errores 0, liquidacion 0, minimos 23, mitad 2, menos-de-25 5, gratis 1. There were 94 series and 56 ledger references.
+- Ledger depth replaces seller claims for ranking and the gate. A catalog product with a ledger median needs the existing 8% observed cut. Ordinary non-candidates at 0–5% come after other non-game finds even after diversity ordering. The first of these ranked 112th. The Dreame Z1 at $299 ranked third because its restored median is $499 across 30 prior days (40.08% below it). The $299 median regression is covered with fixtures.
+- Error scoring and price verification emit paired es/en evidence in the same order. Older archive rows without English keep it absent. New model responses require both sanitized notes. Older verdicts remain usable without noteEn. The weekly digest is La semana / The week. Removed the character, signature and rotating rules. The English RSS channels are `/en/feed.xml`, `/en/errors.xml` and `/en/week.xml`. Original DealNews syndication XML and required item links are preserved. English comes first in llms.txt. Sitemap and IndexNow use the new archive, price-error, store directory and active topic paths. Saved pages stay out of both.
+- The classifier accepts a single fenced JSON document, validates the entire batch and reports only HTTP status or a fixed failure category. No provider text or credential goes into the diagnostic. The workflow is scheduled at `17 */3 * * *` UTC with best-effort delivery.
+
+### DealNews and verification
+
+The existing reader checked robots.txt, used the project User-Agent, refused redirects and spaced DealNews requests by at least two seconds. All seven store feeds returned HTTP 200 in individual probes. Normalized rows matched their named retailer. Added Target (9 normalized), Home Depot (16), Lowe's (10), Costco (23), Best Buy (14) and Kohl's (15). The final queue contains 21 feeds including the 15 existing ones. No retailer HTML, inventory lookup or new robots exception.
+
+Macy's (11 normalized in the probe) returned HTTP 406 as request 21 in the real run. The collector stopped that source at the refusal after 43.3 seconds, retaining 408 normalized offers from the first 20 feeds. Removed Macy's and did not retry it. Kohl's was last and only verified in its standalone probe. Open-box `/f1906/Open-Box/?rss=1` and `/search.html?search=clearance&rss=1` returned HTTP 406. `/clearance/?rss=1` returned 404. All three excluded.
+
+- One real `npm run deals` on 2026-12-15 at 20:14:54 UTC succeeded with 28 of 29 sources fully successful and DealNews partial. 61 data requests, 2,864 considered, 204 published. The weekly digest contained 8 drops, 8 lows and 0 errors. The oracle published 144 predictions. Classifier was cache-only, 16 reused and 0 newly classified. Fenced output and safe failures were tested with mocks. The Dec 14 failure cause remains unknown.
+- Parsed the six RSS files (30 daily items, 0 errors, 1 weekly item per language), checked paired item links, observed series and bilingual signal lengths, and verified discovery paths. Re-emitted the same collection through the output writer for CRLF, comparing the current JSON, raw archive, feeds and discovery documents with the originals after newline normalization.
+- `npm test` passed 391 tests in 24 files. `npm run typecheck:lib` and `npx nuxt typecheck` passed. Plain `npx nuxt generate` failed with ERR_UNSUPPORTED_ESM_URL_SCHEME on raw Windows paths across the shared node_modules junction. Invoking the same Nuxt generate command with a local buildDir override of `.nuxt/v6-pipeline-build` succeeded, 364 routes. All 137 sitemap destinations existed in the generated site. Both saved pages existed outside the sitemap.
+- No second collection with the reduced feed list, authenticated model request, live IndexNow POST, deployment, browser check or observation of GitHub schedule delivery. No commit or push.
