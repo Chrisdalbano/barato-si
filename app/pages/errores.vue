@@ -7,8 +7,6 @@ const { locale, t, lp } = useLang()
 usePageSeo('errores', { es: 'Errores de precio', en: 'Price errors' })
 
 const data = await useErrors()
-// The tabs count today's whole list, like the home page.
-const day = await useToday()
 const oracle = await useOracle()
 provideOracle(oracle)
 const all = computed(() => data.value?.deals ?? [])
@@ -41,7 +39,7 @@ function set(patch: Record<string, string | number | null>) {
     if (value !== null && value !== undefined && value !== '') next[k] = String(value)
   }
   if (next.min === String(ERROR_LEVELS[0])) delete next.min
-  router.replace({ query: next })
+  router.replace({ path: route.path, query: next })
 }
 
 // Only options with something behind them; each list respects the others.
@@ -68,17 +66,10 @@ const groups = computed(() => TIER_IDS
 
 <template>
   <div class="wrap">
-    <header class="hunt__head">
-      <h1 class="hunt__title">{{ t.errors.title }}<span class="hunt__dot" aria-hidden="true">.</span></h1>
-      <p class="hunt__lede">{{ t.errors.lede }}</p>
-      <p class="hunt__warn">{{ t.errors.warn }}</p>
-      <p v-if="data" class="hunt__strip">
-        <time :datetime="data.date">{{ formatDay(data.date, locale) }}</time>
-        <span v-if="all.length">{{ plural(all.length, ...t.errors.suspects, locale) }}</span>
-        <span class="hunt__time">{{ t.errors.updated }} <time :datetime="data.generatedAt">{{ formatGenerated(data.generatedAt, locale) }}</time>. {{ t.errors.every3h }}</span>
-      </p>
-    </header>
-    <TopicTabs v-if="day" :deals="day.deals" current="errores" />
+    <PageHead :title="t.errors.title" :lede="t.errors.lede">
+      <template v-if="data">{{ t.errors.updated }} <time :datetime="data.generatedAt">{{ formatGenerated(data.generatedAt, locale) }}</time></template>
+    </PageHead>
+    <p class="hunt__warn">{{ t.errors.warn }}</p>
 
     <section v-if="all.length" class="hunt" aria-labelledby="hunt-list">
       <h2 id="hunt-list" class="sr-only">{{ t.errors.listSr }}</h2>
@@ -164,21 +155,7 @@ const groups = computed(() => TIER_IDS
 </template>
 
 <style scoped>
-.hunt__head { padding: clamp(20px, 3vw, 36px) 0 clamp(16px, 2vw, 24px); }
-.hunt__title { margin: 6px 0 10px; font-size: clamp(2rem, 4.5vw, 3.5rem); line-height: 1; font-weight: 600; letter-spacing: -0.045em; }
-.hunt__dot { color: var(--accent-lead); }
-.hunt__lede { margin: 0 0 8px; max-width: var(--container-max-prose); font-size: clamp(1rem, 1.4vw, 1.125rem); color: var(--fg-primary); }
-.hunt__warn { margin: 0 0 clamp(16px, 2vw, 24px); max-width: var(--container-max-prose); font-size: 0.875rem; color: var(--fg-secondary); }
-.hunt__strip {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; margin: 0; padding: 7px 0;
-  border-top: 2px solid var(--fg-primary); border-bottom: 1px solid var(--fg-primary);
-  font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums;
-}
-.hunt__strip > :first-child { font-weight: 600; }
-.hunt__strip > :first-child::first-letter { text-transform: uppercase; }
-.hunt__strip > * + *::before { content: ''; display: inline-block; width: 1px; height: 0.85em; margin: 0 0.85em; background: var(--border-strong); vertical-align: -0.05em; }
-.hunt__time { margin-left: auto; color: var(--fg-secondary); font-weight: 400; }
-.hunt__time::before { display: none !important; }
+.hunt__warn { margin: 0; padding: 10px 0 0; border-top: 2px solid var(--fg-primary); font-size: 0.8125rem; color: var(--fg-secondary); }
 
 .hunt__filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; margin: 0 0 8px; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
 .hunt__filters fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -211,9 +188,6 @@ const groups = computed(() => TIER_IDS
 .hunt__rss { margin: clamp(24px, 3vw, 36px) 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--fg-secondary); }
 
 @media (max-width: 640px) {
-  .hunt__strip { column-gap: 14px; }
-  .hunt__strip > * + *::before { display: none; }
-  .hunt__time { margin-left: 0; flex-basis: 100%; }
   .hunt__count { margin-left: 0; }
 }
 </style>

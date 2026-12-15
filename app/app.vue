@@ -51,6 +51,7 @@ useHead(() => ({
 
 <template>
   <div class="site">
+    <NuxtLoadingIndicator color="var(--accent-lead)" :height="2" :throttle="120" />
     <a class="skip" href="#contenido">{{ t.skip }}</a>
     <header class="top">
       <div class="wrap top__inner">

@@ -22,13 +22,10 @@ const money = (v: number, currency: string) => formatPrice(v, currency, moneyDig
 
 <template>
   <div class="wrap">
-    <header class="sh">
-      <h1 class="sh__title">{{ t.saved.title }}</h1>
-      <p class="sh__lede">{{ t.saved.lede }}</p>
-      <p v-if="ready && saved.blocked.value" class="sh__lede" role="status">{{ t.saved.blocked }}</p>
-    </header>
+    <PageHead :title="t.saved.title" :lede="t.saved.lede" />
+    <p v-if="ready && saved.blocked.value" role="status">{{ t.saved.blocked }}</p>
 
-    <ul v-if="ready && rows.length" class="sl">
+    <ul v-if="ready && rows.length" v-auto-animate class="sl">
       <li v-for="{ s, today, diff, price } in rows" :key="s.id" class="sl__row">
         <a class="sl__pic" :href="out.href(s)" :rel="out.rel(s)" target="_blank" tabindex="-1" aria-hidden="true">
           <DealImage :src="s.image" :alt="s.title" :mark="s.store" />
@@ -57,13 +54,10 @@ const money = (v: number, currency: string) => formatPrice(v, currency, moneyDig
 </template>
 
 <style scoped>
-.sh { padding: clamp(18px, 2.4vw, 32px) 0 16px; border-bottom: 2px solid var(--fg-primary); }
-.sh__title { margin: 0 0 6px; font-size: clamp(1.75rem, 3.6vw, 3rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.04em; }
-.sh__lede { margin: 0; font-size: 0.9375rem; color: var(--fg-secondary); }
-.sh__empty { padding: clamp(28px, 4vw, 56px) 0; color: var(--fg-secondary); }
+.sh__empty { border-top: 2px solid var(--fg-primary); padding: clamp(28px, 4vw, 56px) 0; color: var(--fg-secondary); }
 .sh__empty p { margin: 0 0 16px; max-width: 52ch; }
 .sh__empty .sh__big { margin-bottom: 4px; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; color: var(--fg-primary); }
-.sl { margin: 0; padding: 0; list-style: none; }
+.sl { border-top: 2px solid var(--fg-primary); margin: 0; padding: 0; list-style: none; }
 .sl__row { display: grid; grid-template-columns: 6rem minmax(0, 1fr) minmax(10rem, 16rem) auto; gap: 8px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
 .sl p { margin: 0; }
 .sl__pic { text-decoration: none; }

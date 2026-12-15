@@ -19,17 +19,21 @@ const current = computed(() => chain.value[tried.value] ?? null)
 const img = ref<HTMLImageElement | null>(null)
 // Intrinsic size hints for the frame ratio, so nothing shifts while loading.
 const size = computed(() => (props.wide ? { w: 640, h: 360 } : { w: 400, h: 300 }))
+// Waiting is only shown once this script runs, so a page without it never shimmers for ever.
+const waiting = ref(false)
 const check = () => {
   const el = img.value
+  waiting.value = !!el && !el.complete
   if (el && el.complete && el.naturalWidth <= 1) tried.value++
 }
 // An image that settled before hydration fired its events before Vue listened.
 onMounted(check)
 watch(() => [props.src, props.fallback], () => { tried.value = 0 })
+watch(current, () => nextTick(check))
 </script>
 
 <template>
-  <div class="frame" :class="{ 'frame--wide': wide, 'frame--bare': !mark && !current }">
+  <div class="frame" :class="{ 'frame--wide': wide, 'frame--bare': !mark && !current, skel: waiting && !!current }">
     <img
       v-if="current" ref="img" :key="current" :src="current" :alt="alt" :width="size.w" :height="size.h"
       :loading="eager ? 'eager' : 'lazy'" decoding="async" referrerpolicy="no-referrer"
@@ -40,7 +44,7 @@ watch(() => [props.src, props.fallback], () => { tried.value = 0 })
 </template>
 
 <style scoped>
-.frame { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--bg-surface); overflow: hidden; }
+.frame { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 4 / 3; background: var(--bg-surface); overflow: hidden; }
 .frame--wide { aspect-ratio: 16 / 9; }
 /* A small slot with no picture and no room for a mark stays empty, not a grey box. */
 .frame--bare { background: none; }

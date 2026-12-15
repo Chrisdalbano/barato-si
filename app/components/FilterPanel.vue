@@ -1,29 +1,39 @@
 <script setup lang="ts">
 import type { DealFilters } from '~/composables/useDealFilters'
+import type { FacetRow } from '~/components/FacetList.vue'
+import { PRICE_RANGES } from '~/utils/filters'
+import { tagLabel } from '~/utils/search'
 
-// Every facet. A persistent side panel on desktop, the same DOM as a drawer on
-// phones (DealExplorer positions it). Counts respect the other selections, and
-// a group appears only when it has something behind it.
-const props = defineProps<{ f: DealFilters; resultCount: number }>()
+// The filters, in the order people narrow: what kind of find, what product, how much.
+// Every section folds and shows its choice when closed. On desktop it scrolls with the
+// page (DealExplorer sticks it), never in a box of its own; on phones it is a drawer.
+const props = defineProps<{ f: DealFilters; resultCount: number; drawer?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const { locale, t } = useLang()
 
 const state = computed(() => props.f.state.value)
 const o = computed(() => props.f.options.value)
-const FACET_LIMIT = 8
-// With one category or one store chosen, point at its own page (when it exists today).
+const totals = computed(() => props.f.totals.value)
+
+const rowsOf = (all: [string, number][], live: [string, number][], label: (v: string) => string): FacetRow[] => {
+  const now = new Map(live)
+  const known = new Set(all.map(r => r[0]))
+  return [...all, ...live.filter(r => !known.has(r[0]))].map(([value]) => ({ value, label: label(value), count: now.get(value) ?? 0 }))
+}
+const plain = (v: string) => v
+const topics = computed(() => {
+  const rows = o.value.topics.filter((x, i) => (totals.value.topics[i]!.count > 0 && x.id !== 'errores') || x.id === state.value.topic)
+  return rows.length ? [{ value: '', label: t.value.topics.all, count: o.value.topicTotal }, ...rows.map(x => ({ value: x.id, label: x.label, count: x.count }))] : []
+})
+const cats = computed(() => rowsOf(totals.value.categories, o.value.categories, v => categoryLabel(v, locale.value)))
+const tags = computed(() => rowsOf(totals.value.tags, o.value.tags, v => tagLabel(v, locale.value)))
+const brands = computed(() => rowsOf(totals.value.brands, o.value.brands, plain))
+const stores = computed(() => rowsOf(totals.value.stores, o.value.stores, plain))
+
 const landing = useLandingLinks()
 const catPage = computed(() => (state.value.category ? landing.categoryHref({ category: state.value.category }) : null))
 const storePage = computed(() => (state.value.stores.length === 1 ? landing.storeHref({ store: state.value.stores[0]! }) : null))
 
-const showAllStores = ref(false)
-const showAllBrands = ref(false)
-const clip = (rows: [string, number][], all: boolean, selected: string[]) =>
-  (all ? rows : rows.filter((r, i) => i < FACET_LIMIT || selected.includes(r[0])))
-const storeRows = computed(() => clip(o.value.stores, showAllStores.value, state.value.stores))
-const brandRows = computed(() => clip(o.value.brands, showAllBrands.value, state.value.brands))
-
-// Local copies, so typing a price is not a navigation per key.
 const priceMin = ref('')
 const priceMax = ref('')
 watch(() => state.value.priceMin, (v) => { priceMin.value = v === null ? '' : String(v) }, { immediate: true })
@@ -31,185 +41,143 @@ watch(() => state.value.max, (v) => { priceMax.value = v === null ? '' : String(
 let timer: ReturnType<typeof setTimeout> | undefined
 function pushPrices() {
   clearTimeout(timer)
-  timer = setTimeout(() => props.f.set({ desde: priceMin.value.trim() || null, max: priceMax.value.trim() || null }), 300)
+  timer = setTimeout(() => props.f.set({ desde: String(priceMin.value).trim() || null, max: String(priceMax.value).trim() || null }), 350)
 }
 onUnmounted(() => clearTimeout(timer))
+const rangeOn = (r: typeof PRICE_RANGES[number]) => state.value.priceMin === r.min && state.value.max === r.max
+const rangeLabel = (r: typeof PRICE_RANGES[number]) => (r.min === null ? t.value.panel.under(r.max!) : r.max === null ? t.value.panel.over(r.min) : `$${r.min}–$${r.max}`)
+const pickRange = (r: typeof PRICE_RANGES[number]) => props.f.set(rangeOn(r) ? { desde: null, max: null } : { desde: r.min, max: r.max })
+const priceChosen = computed(() => {
+  const { priceMin: a, max: b } = state.value
+  return a === null && b === null ? '' : a === null ? t.value.panel.under(b!) : b === null ? t.value.panel.over(a) : `$${a}–$${b}`
+})
+const pct = (n: number) => (locale.value === 'en' ? `${n}%` : `${n} %`)
+const many = (names: string[]) => (names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0] ?? '')
 
 const countActive = computed(() => props.f.items.value.length)
-const hasScope = computed(() => o.value.showFresh || state.value.fresh || o.value.staffCount > 0 || state.value.staff
-  || o.value.corroboratedCount > 0 || state.value.corroborated || o.value.gamesCount > 0)
+const moreOn = computed(() => [state.value.fresh, state.value.staff, state.value.corroborated, state.value.games && state.value.hideGames, !state.value.direct && state.value.directDefault, !!state.value.evidence.length].filter(Boolean).length)
 </script>
 
 <template>
   <form class="fp" :aria-label="t.panel.title" @submit.prevent="emit('close')">
     <header class="fp__head">
-      <h3>{{ t.panel.title }}<span v-if="countActive" class="fp__n"> · {{ t.panel.active(countActive) }}</span></h3>
-      <button type="button" class="fp__close" @click="emit('close')">{{ t.panel.close }}</button>
+      <h3>{{ t.panel.title }}</h3>
+      <button v-if="countActive" type="button" class="fp__link" @click="f.reset()">{{ t.panel.reset }}</button>
+      <button type="button" class="fp__link fp__close" @click="emit('close')">{{ t.panel.close }}</button>
     </header>
 
     <div class="fp__body">
-      <fieldset v-if="o.categories.length > 1 || state.category" class="fp__group">
-        <legend>{{ t.panel.category }}</legend>
-        <label class="fc">
-          <input type="radio" name="fp-cat" :checked="!state.category" @change="f.set({ cat: null })">
-          <span class="fc__name">{{ t.panel.all }}</span>
-        </label>
-        <label v-for="[name, n] in o.categories" :key="name" class="fc">
-          <input type="radio" name="fp-cat" :checked="state.category === name" @change="f.set({ cat: name })">
-          <span class="fc__name">{{ categoryLabel(name, locale) }}</span><span class="fc__n">{{ n }}</span>
-        </label>
+      <FilterGroup v-if="topics.length" :title="t.topics.aria" open :chosen="topics.find(x => x.value && x.value === state.topic)?.label">
+        <FacetList name="fp-kind" single :rows="topics" :selected="[state.topic]" :limit="9" @pick="v => f.set({ tema: v || null })" />
+      </FilterGroup>
+
+      <FilterGroup v-if="cats.length > 1" :title="t.panel.category" open :chosen="state.category ? categoryLabel(state.category, locale) : ''">
+        <FacetList
+          name="fp-cat" :rows="cats" :selected="state.category ? [state.category] : []" :limit="6"
+          @pick="v => f.set({ cat: state.category === v ? null : v })"
+        />
         <NuxtLink v-if="catPage" :to="catPage" class="fp__page">{{ t.landing.pageOf(categoryLabel(state.category, locale)) }} <span aria-hidden="true">&rarr;</span></NuxtLink>
-      </fieldset>
+      </FilterGroup>
 
-      <fieldset v-if="o.brands.length" class="fp__group">
-        <legend>{{ t.panel.brand }}</legend>
-        <label v-for="[name, n] in brandRows" :key="name" class="fc">
-          <input type="checkbox" :checked="state.brands.includes(name)" @change="f.toggleIn('marca', state.brands, name)">
-          <span class="fc__name">{{ name }}</span><span class="fc__n">{{ n }}</span>
-        </label>
-        <button v-if="o.brands.length > FACET_LIMIT" type="button" class="fp__more" @click="showAllBrands = !showAllBrands">
-          {{ showAllBrands ? t.panel.seeLess : t.panel.seeAll(o.brands.length) }}
-        </button>
-      </fieldset>
-
-      <fieldset v-if="o.stores.length > 1 || state.stores.length" class="fp__group">
-        <legend>{{ t.panel.store }}</legend>
-        <label v-for="[name, n] in storeRows" :key="name" class="fc">
-          <input type="checkbox" :checked="state.stores.includes(name)" @change="f.toggleIn('tienda', state.stores, name)">
-          <span class="fc__name">{{ name }}</span><span class="fc__n">{{ n }}</span>
-        </label>
-        <button v-if="o.stores.length > FACET_LIMIT" type="button" class="fp__more" @click="showAllStores = !showAllStores">
-          {{ showAllStores ? t.panel.seeLess : t.panel.seeAll(o.stores.length) }}
-        </button>
-        <NuxtLink v-if="storePage" :to="storePage" class="fp__page">{{ t.landing.pageOf(state.stores[0]!) }} <span aria-hidden="true">&rarr;</span></NuxtLink>
-      </fieldset>
-
-      <fieldset class="fp__group">
-        <legend>{{ t.panel.price }}</legend>
+      <FilterGroup :title="t.panel.price" open :chosen="priceChosen">
+        <div class="fp__chips">
+          <button v-for="r in PRICE_RANGES" :key="`${r.min}-${r.max}`" type="button" class="opt" :aria-pressed="rangeOn(r)" @click="pickRange(r)">{{ rangeLabel(r) }}</button>
+        </div>
         <div class="fp__prices">
-          <label>
-            <span>{{ t.panel.from }}</span>
-            <input v-model="priceMin" class="field" type="number" min="0" step="any" inputmode="decimal" placeholder="0" @input="pushPrices">
-          </label>
-          <label>
-            <span>{{ t.panel.to }}</span>
-            <input v-model="priceMax" class="field" type="number" min="0" step="any" inputmode="decimal" :placeholder="t.panel.noLimit" list="fp-maxes" @input="pushPrices">
-            <datalist id="fp-maxes"><option v-for="m in o.maxes" :key="m" :value="m" /></datalist>
-          </label>
+          <label><span class="sr-only">{{ t.panel.from }}</span><input v-model="priceMin" class="field" type="number" min="0" step="any" inputmode="decimal" :placeholder="t.panel.min" @input="pushPrices"></label>
+          <span aria-hidden="true">–</span>
+          <label><span class="sr-only">{{ t.panel.to }}</span><input v-model="priceMax" class="field" type="number" min="0" step="any" inputmode="decimal" :placeholder="t.panel.max" @input="pushPrices"></label>
         </div>
-        <small class="fp__hint">{{ t.panel.priceHint }}</small>
-      </fieldset>
+      </FilterGroup>
 
-      <fieldset v-if="o.minFacet.length" class="fp__group">
-        <legend>{{ t.panel.minDepth }}</legend>
-        <div class="fp__seg">
-          <button type="button" class="seg" :aria-pressed="!state.min" @click="f.set({ min: null })">{{ t.panel.anyF }}</button>
-          <button
-            v-for="m in o.minFacet" :key="m.level" type="button" class="seg" :aria-pressed="state.min === m.level"
-            @click="f.set({ min: m.level })"
-          >{{ locale === 'en' ? `${m.level}%` : `${m.level} %` }}<span class="seg__n">{{ m.count }}</span></button>
+      <FilterGroup :title="t.panel.minDepth" open :chosen="state.min ? t.panel.orMore(pct(state.min)) : ''">
+        <div class="fp__chips">
+          <button v-for="m in [25, 50, 75]" :key="m" type="button" class="opt" :aria-pressed="state.min === m" @click="f.set({ min: state.min === m ? null : m })">{{ t.panel.orMore(pct(m)) }}</button>
         </div>
-      </fieldset>
+      </FilterGroup>
 
-      <fieldset v-if="o.evidence.length > 1 || state.evidence.length" class="fp__group">
-        <legend>{{ t.panel.evidence }}</legend>
-        <label v-for="e in o.evidence" :key="e.key" class="fc" :class="`fc--${e.strength}`">
-          <input type="checkbox" :checked="state.evidence.includes(e.key)" @change="f.toggleIn('evidencia', state.evidence, e.key)">
-          <span class="fc__name">{{ e.label }}</span><span class="fc__n">{{ e.count }}</span>
+      <FilterGroup v-if="tags.length > 1" :title="t.panel.product" :chosen="many(state.tags.map(x => tagLabel(x, locale)))">
+        <FacetList name="fp-tag" :rows="tags" :selected="state.tags" :find="t.panel.findProduct" @pick="v => f.toggleIn('etiqueta', state.tags, v)" />
+      </FilterGroup>
+
+      <FilterGroup v-if="brands.length > 1" :title="t.panel.brand" :chosen="many(state.brands)">
+        <FacetList name="fp-brand" :rows="brands" :selected="state.brands" :find="t.panel.findBrand" @pick="v => f.toggleIn('marca', state.brands, v)" />
+      </FilterGroup>
+
+      <FilterGroup v-if="stores.length > 1" :title="t.panel.store" :chosen="many(state.stores)">
+        <FacetList name="fp-store" :rows="stores" :selected="state.stores" :find="t.panel.findStore" @pick="v => f.toggleIn('tienda', state.stores, v)" />
+        <NuxtLink v-if="storePage" :to="storePage" class="fp__page">{{ t.landing.pageOf(state.stores[0]!) }} <span aria-hidden="true">&rarr;</span></NuxtLink>
+      </FilterGroup>
+
+      <FilterGroup :title="t.panel.also" :chosen="moreOn ? String(moreOn) : ''">
+        <label v-if="o.middlemanCount || !state.direct" class="fc">
+          <input type="checkbox" :checked="!state.direct" @change="f.toggleMiddlemen()">
+          <span>{{ t.explorer.middlemen }}<small>{{ t.explorer.middleNote }}</small></span><span class="fc__n">{{ o.middlemanCount }}</span>
         </label>
-      </fieldset>
-
-      <fieldset v-if="o.interests.length" class="fp__group">
-        <legend>{{ t.panel.minInterest }}</legend>
-        <div class="fp__seg">
-          <button type="button" class="seg" :aria-pressed="!state.interest" @click="f.set({ interes: null })">{{ t.panel.anyM }}</button>
-          <button
-            v-for="m in o.interests" :key="m.level" type="button" class="seg" :aria-pressed="state.interest === m.level"
-            @click="f.set({ interes: m.level })"
-          >{{ m.level }}<span class="seg__n">{{ m.count }}</span></button>
-        </div>
-      </fieldset>
-
-      <fieldset v-if="o.errorLevels.length" class="fp__group">
-        <legend>{{ t.panel.errorLevel }}</legend>
-        <div class="fp__seg">
-          <button type="button" class="seg" :aria-pressed="!state.errorLevel" @click="f.set({ error: null })">{{ t.panel.anyM }}</button>
-          <button
-            v-for="m in o.errorLevels" :key="m.level" type="button" class="seg" :aria-pressed="state.errorLevel === m.level"
-            @click="f.set({ error: m.level })"
-          >{{ m.level }}+<span class="seg__n">{{ m.count }}</span></button>
-        </div>
-      </fieldset>
-
-      <fieldset v-if="hasScope" class="fp__group">
-        <legend>{{ t.panel.also }}</legend>
+        <label v-if="state.hideGames && (o.gamesCount || state.games)" class="fc">
+          <input type="checkbox" :checked="state.games" @change="f.set({ juegos: state.games ? null : '1' })">
+          <span>{{ t.panel.games }}</span><span class="fc__n">{{ o.gamesCount }}</span>
+        </label>
         <label v-if="o.showFresh || state.fresh" class="fc">
           <input type="checkbox" :checked="state.fresh" @change="f.set({ nuevas: state.fresh ? null : '1' })">
-          <span class="fc__name">{{ t.panel.fresh }}</span><span class="fc__n">{{ o.freshCount }}</span>
+          <span>{{ t.panel.fresh }}</span><span class="fc__n">{{ o.freshCount }}</span>
         </label>
         <label v-if="o.staffCount || state.staff" class="fc">
           <input type="checkbox" :checked="state.staff" @change="f.set({ elegida: state.staff ? null : '1' })">
-          <span class="fc__name">{{ t.panel.staff }}</span><span class="fc__n">{{ o.staffCount }}</span>
+          <span>{{ t.panel.staff }}</span><span class="fc__n">{{ o.staffCount }}</span>
         </label>
         <label v-if="o.corroboratedCount || state.corroborated" class="fc">
           <input type="checkbox" :checked="state.corroborated" @change="f.set({ corroborada: state.corroborated ? null : '1' })">
-          <span class="fc__name">{{ t.panel.corroborated }}</span><span class="fc__n">{{ o.corroboratedCount }}</span>
+          <span>{{ t.panel.corroborated }}</span><span class="fc__n">{{ o.corroboratedCount }}</span>
         </label>
-        <label v-if="state.hideGames && o.gamesCount" class="fc">
-          <input type="checkbox" :checked="state.games" @change="f.set({ juegos: state.games ? null : '1' })">
-          <span class="fc__name">{{ t.panel.games }}</span><span class="fc__n">{{ o.gamesCount }}</span>
-        </label>
-      </fieldset>
+        <template v-if="o.evidence.length > 1 || state.evidence.length">
+          <p class="fp__sub">{{ t.panel.evidence }}</p>
+          <label v-for="e in o.evidence" :key="e.key" class="fc">
+            <input type="checkbox" :checked="state.evidence.includes(e.key)" @change="f.toggleIn('evidencia', state.evidence, e.key)">
+            <span>{{ e.label }}</span><span class="fc__n">{{ e.count }}</span>
+          </label>
+        </template>
+      </FilterGroup>
     </div>
 
     <footer class="fp__foot">
       <button type="submit" class="go fp__apply">{{ t.panel.apply(resultCount) }}</button>
-      <button v-if="countActive" type="button" class="seg" @click="f.reset()">{{ t.panel.reset }}</button>
     </footer>
   </form>
 </template>
 
 <style scoped>
-.fp { display: flex; flex-direction: column; min-height: 0; height: 100%; font-size: 0.8125rem; }
-.fp__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--fg-primary); }
-.fp__head h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
-.fp__n { font-weight: 400; color: var(--fg-secondary); }
-.fp__close { display: none; border: 0; background: none; padding: 4px 0; font: inherit; font-weight: 600; color: var(--link-fg); cursor: pointer; }
-.fp__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 8px; }
-.fp__group { margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); min-width: 0; }
-.fp__group legend { padding: 0; float: left; width: 100%; margin-bottom: 6px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-secondary); }
-.fp__group > :not(legend) { clear: both; }
+.fp { display: flex; flex-direction: column; min-height: 0; font-size: 0.8125rem; }
+.fp__head { display: flex; align-items: center; gap: 14px; min-height: 38px; border-bottom: 1px solid var(--fg-primary); }
+.fp__head h3 { margin: 0 auto 0 0; font-size: 0.9375rem; font-weight: 600; }
+.fp__link { border: 0; background: none; padding: 4px 0; font: inherit; font-weight: 600; color: var(--link-fg); cursor: pointer; }
+.fp__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fp__close, .fp__foot { display: none; }
 
-.fc { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 3px 0; cursor: pointer; }
-.fc:hover .fc__name { color: var(--link-fg); }
-.fc input { margin: 0; accent-color: var(--accent-lead); transform: translateY(1px); }
-.fc__name { overflow-wrap: anywhere; }
-.fc__n { font-family: var(--font-mono); font-size: 0.75rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
-.fc--debil .fc__name, .fc--ninguna .fc__name { color: var(--fg-secondary); }
-
-.fp__more { display: block; border: 0; background: none; padding: 4px 0 0; font: inherit; font-weight: 600; color: var(--link-fg); cursor: pointer; }
-.fp__more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fp__chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.opt { min-height: 32px; padding: 0 8px; border: 1px solid var(--border-strong); background: none; font: inherit; color: var(--fg-primary); cursor: pointer; transition: background-color 120ms, color 120ms; }
+.opt:hover { border-color: var(--fg-primary); }
+.opt[aria-pressed="true"] { background: var(--fg-primary); border-color: var(--fg-primary); color: var(--bg-canvas); }
+.fp__prices { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; margin-top: 8px; }
+.fp__prices .field { width: 100%; height: 32px; font-size: 0.8125rem; appearance: textfield; -moz-appearance: textfield; }
+.fp__prices .field::-webkit-inner-spin-button { display: none; }
 .fp__page { display: block; padding: 6px 0 0; font-weight: 600; color: var(--link-fg); text-decoration: none; }
 .fp__page:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fp__sub { margin: 10px 0 2px; color: var(--fg-secondary); }
 
-.fp__prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.fp__prices span { display: block; margin-bottom: 2px; color: var(--fg-secondary); font-size: 0.75rem; }
-.fp__prices .field { width: 100%; height: 32px; font-family: var(--font-mono); font-size: 0.8125rem; }
-.fp__hint { display: block; margin-top: 6px; font-size: 0.6875rem; line-height: 1.35; color: var(--fg-muted); }
-
-.fp__seg { display: flex; flex-wrap: wrap; row-gap: 4px; }
-.fp__seg .seg { height: 30px; padding: 0 8px; font-size: 0.75rem; white-space: nowrap; }
-.seg__n { margin-left: 0.4em; font-family: var(--font-mono); font-size: 0.6875rem; opacity: 0.7; font-variant-numeric: tabular-nums; }
-
-.fp__foot { display: none; }
+.fc { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 9px; padding: 6px 0; line-height: 1.35; cursor: pointer; }
+.fc:hover { color: var(--link-fg); }
+.fc input { width: 15px; height: 15px; margin: 1px 0 0; accent-color: var(--accent-lead); }
+.fc small { display: block; font-size: 0.75rem; color: var(--fg-muted); }
+.fc__n { font-size: 0.75rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
 
 /* Same breakpoint as DealExplorer: the panel becomes a drawer. */
 @media (max-width: 1100px) {
-  .fp { padding: 14px 16px 0; font-size: 0.875rem; }
+  .fp { height: 100%; padding: 6px 16px 0; font-size: 0.9375rem; }
+  .fp__body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
   .fp__close { display: block; }
-  .fc { padding: 6px 0; }
-  .fp__foot { display: flex; gap: 8px; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--fg-primary); background: var(--bg-canvas); }
-  .fp__foot .seg { height: 42px; }
-  .fp__apply { flex: 1; border: 0; font: inherit; cursor: pointer; font-weight: 600; text-align: center; }
+  .opt, .fp__prices .field { min-height: 42px; }
+  .fp__foot { display: flex; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--fg-primary); background: var(--bg-canvas); }
+  .fp__apply { flex: 1; min-height: 46px; border: 0; font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
 }
 </style>

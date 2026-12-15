@@ -73,6 +73,7 @@ const headId = computed(() => `promo-${props.id}`)
 .pc__nav .seg:disabled { color: var(--fg-muted); border-color: var(--border); cursor: default; background: none; }
 
 .pc__track {
+  position: relative; /* holds the screen-reader text inside, or the whole page scrolls sideways */
   display: grid; grid-auto-flow: column; grid-auto-columns: 13.5rem; gap: 0;
   margin: 0; padding: 0 0 10px; list-style: none;
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-left: 0;

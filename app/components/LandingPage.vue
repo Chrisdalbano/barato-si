@@ -88,21 +88,15 @@ const otherStores = computed(() => landing.value.stores.filter(s => s.slug !== s
 
 <template>
   <div class="wrap">
-    <header class="lp">
-      <p v-if="kind !== 'tema'" class="lp__eyebrow">
-        <NuxtLink :to="lp('/')">{{ t.seo.crumbHome }}</NuxtLink>
-        <span aria-hidden="true"> / </span>
-        <span>{{ kind === 'categoria' ? w.catEyebrow : w.storeEyebrow }}</span>
-      </p>
-      <h1 class="lp__title">{{ kind === 'tema' ? t.topics.title(name) : kind === 'categoria' ? w.catTitle(name) : w.storeTitle(name) }}</h1>
-      <p v-if="intro" class="lp__lede">{{ intro }}</p>
-      <p v-if="kind !== 'tema' && day && deals.length" class="lp__lede">{{ w.lede(deals.length, formatDay(day.date, locale)) }}</p>
-      <p v-if="feed" class="lp__rss"><a :href="feed" hreflang="es" type="application/rss+xml">{{ kind === 'categoria' ? w.rssCat : w.rssStore }}</a></p>
-    </header>
-    <TopicTabs v-if="kind === 'tema' && day" :deals="day.deals" :current="topic?.id ?? ''" />
+    <PageHead
+      :title="kind === 'tema' ? t.topics.title(name) : kind === 'categoria' ? w.catTitle(name) : w.storeTitle(name)"
+      :lede="intro ?? (day ? w.lede(deals.length, formatDay(day.date, locale)) : '')"
+    >
+      <NuxtLink :to="lp('/')">{{ t.topics.all }}</NuxtLink><template v-if="feed">, <a :href="feed" hreflang="es" type="application/rss+xml">RSS</a></template>
+    </PageHead>
 
     <DealExplorer
-      v-if="day && deals.length" :key="`${kind}-${slug}`" :deals="deals" :generated-at="day.generatedAt" :title="w.explorer" :quiet-title="kind === 'tema'"
+      v-if="day && deals.length" :key="`${kind}-${slug}`" :deals="deals" :generated-at="day.generatedAt" :title="w.explorer"
     />
     <section v-else class="calm">
       <p class="calm__big">{{ w.empty }}</p>
@@ -131,18 +125,10 @@ const otherStores = computed(() => landing.value.stores.filter(s => s.slug !== s
 </template>
 
 <style scoped>
-.lp { padding: clamp(16px, 2.5vw, 28px) 0 clamp(14px, 2vw, 20px); }
-.lp__eyebrow { margin: 0 0 6px; font-size: 0.8125rem; color: var(--fg-muted); }
-.lp__eyebrow a { color: var(--fg-secondary); text-underline-offset: 3px; }
-.lp__title { margin: 0; font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1; font-weight: 700; letter-spacing: -0.045em; color: var(--fg-primary); overflow-wrap: anywhere; }
-.lp__lede { margin: 10px 0 0; max-width: 62ch; font-size: clamp(0.9375rem, 1.3vw, 1.0625rem); line-height: 1.4; color: var(--fg-secondary); }
-.lp__rss { margin: 8px 0 0; font-size: 0.8125rem; }
-.lp__rss a { color: var(--fg-secondary); text-underline-offset: 3px; }
-.lp__rss a:hover { color: var(--link-fg); }
 .calm { padding: clamp(40px, 6vw, 80px) 0; border-top: 2px solid var(--fg-primary); max-width: var(--container-max-prose); color: var(--fg-secondary); }
 .calm__big { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -0.03em; color: var(--fg-primary); }
 .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 24px 48px; margin-top: clamp(32px, 4vw, 48px); padding-top: 20px; border-top: 1px solid var(--fg-primary); }
-.more__title { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-secondary); }
+.more__title { margin: 0 0 8px; font-size: 0.9375rem; font-weight: 600; color: var(--fg-primary); }
 .more__list { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .more__list a { color: var(--fg-primary); text-underline-offset: 3px; }
 .more__list a:hover { color: var(--link-fg); }

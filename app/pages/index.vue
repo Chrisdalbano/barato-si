@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { applyFilters, filtersFromQuery } from '~/utils/filters'
+import { topicHref, topicName, topicTabs } from '~/utils/topics'
 
 definePageMeta({ alias: ['/en'] })
 
@@ -14,6 +15,8 @@ provideOracle(oracle)
 // The same set is listed once near the end, so every built slice page has a plain
 // link from the home page, not only from rows inside the first chunk of the list.
 const landing = provideLanding(() => day.value?.deals)
+
+const kinds = computed(() => topicTabs(day.value?.deals ?? []))
 
 // Candidates with evidence lead the page; /errores has the rest and every signal.
 const TOP = 6
@@ -67,12 +70,11 @@ useHead(() => {
   <div class="wrap">
     <Masthead :day="day" />
     <template v-if="day">
-      <TopicTabs :deals="day.deals" current="todo" />
       <!-- Only on a day with candidates: an empty board is not worth the first screen. -->
       <EvidenceBoard v-if="top.length" :deals="top" :total="candidates.length" />
       <DealExplorer
         v-if="day.deals.length" :deals="day.deals" :generated-at="day.generatedAt"
-        hide-games direct-default ads quiet-title :shown-above="top.map(d => d.id)"
+        hide-games direct-default ads :shown-above="top.map(d => d.id)"
       />
       <section v-else class="calm">
         <p class="calm__big">{{ t.home.calmBig }}</p>
@@ -81,6 +83,12 @@ useHead(() => {
       <SponsorSlot />
       <HighlightRows :highlights="highlights" :deals="day.deals" />
       <nav v-if="landing.categories.length || landing.stores.length" class="slices" :aria-label="t.home.slices">
+        <div v-if="kinds.length" class="slices__group">
+          <h2 class="slices__title">{{ t.topics.aria }}</h2>
+          <ul class="slices__list">
+            <li v-for="x in kinds" :key="x.topic.id"><NuxtLink :to="topicHref(x.topic, locale)">{{ topicName(x.topic, locale) }}</NuxtLink> <span class="slices__n">{{ x.count }}</span></li>
+          </ul>
+        </div>
         <div v-if="landing.categories.length" class="slices__group">
           <h2 class="slices__title">{{ t.home.byCategory }}</h2>
           <ul class="slices__list">
@@ -114,7 +122,7 @@ useHead(() => {
 .calm__big { margin: 0 0 12px; font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -0.03em; color: var(--fg-primary); }
 /* Same look as the "other categories / stores" block on the slice pages. */
 .slices { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 24px 48px; margin-top: clamp(32px, 4vw, 48px); padding-top: 20px; border-top: 1px solid var(--fg-primary); }
-.slices__title { margin: 0 0 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-secondary); }
+.slices__title { margin: 0 0 8px; font-size: 0.9375rem; font-weight: 600; color: var(--fg-primary); }
 .slices__list { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .slices__list a { color: var(--fg-primary); text-underline-offset: 3px; }
 .slices__list a:hover { color: var(--link-fg); }

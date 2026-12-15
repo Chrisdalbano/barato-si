@@ -53,9 +53,10 @@ export function toDealView(d: Deal, directSources: ReadonlySet<string> = new Set
   const series = (Array.isArray(d.series) ? d.series : [])
     .filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.d) && typeof r.p === 'number' && Number.isFinite(r.p) && r.p >= 0)
     .map(r => ({ d: r.d, p: r.p }))
+  const tags = texts(d.tags)
   const topics = texts(d.topics) as NonNullable<Deal['topics']>
   return {
-    id: d.id, title: d.title, url: d.url, storeUrl, store: d.store, storeDomain: str(d.storeDomain),
+    id: d.id, title: str(d.cleanTitle) ?? d.title, url: d.url, storeUrl, store: d.store, storeDomain: str(d.storeDomain),
     source: d.source, sourceUrl: d.sourceUrl,
     currency: d.currency, price: d.price, listPrice: d.listPrice ?? null, discountPct: d.discountPct ?? null,
     image: str(d.image) && /^https?:\/\//.test(d.image!) ? d.image : null,
@@ -66,6 +67,7 @@ export function toDealView(d: Deal, directSources: ReadonlySet<string> = new Set
     ...(signalsEn.length ? { errorSignalsEn: signalsEn } : {}),
     ...(series.length >= 2 ? { series } : {}),
     ...(topics.length ? { topics } : {}),
+    ...(tags.length ? { tags } : {}),
     flag: d.flag, reasons: d.reasons ?? [],
     ...(history ? { history } : {}),
     ...(ai ? { ai } : {}),

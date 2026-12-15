@@ -9,7 +9,7 @@ const adsOn = computed(() => !!props.adAfter && !!useRuntimeConfig().public.adse
 
 <template>
   <div class="grid">
-    <ol class="grid__cells">
+    <ol v-auto-animate="{ duration: 200, easing: 'ease-out' }" class="grid__cells">
       <template v-for="(d, i) in deals" :key="d.id">
         <li v-if="adsOn && i === adAfter" class="grid__ad"><AdSlot slot="stream" /></li>
         <li class="grid__cell">

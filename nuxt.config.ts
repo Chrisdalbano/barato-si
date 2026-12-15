@@ -38,6 +38,8 @@ const SPONSOR_URL_DEFAULT = 'https://buy.stripe.com/fZubIV1y85xG5m8h2g8k802'
 export default defineNuxtConfig({
   compatibilityDate: '2026-09-01',
   ssr: true,
+  // AutoAnimate (2026-12-15, the owner's ask): v-auto-animate, with its server-side half.
+  modules: ['@formkit/auto-animate/nuxt'],
   nitro: { preset: 'github-pages', prerender: { routes, crawlLinks: true } },
   routeRules: Object.fromEntries(Object.entries(moved).map(([from, to]) => [from, { redirect: { to, statusCode: 301 } }])),
   css: ['@fontsource-variable/inter', '~/assets/css/tokens.css', '~/assets/css/main.css'],
@@ -56,6 +58,7 @@ export default defineNuxtConfig({
     },
   },
   app: {
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'es', 'data-variant': 'paper' },
       title,

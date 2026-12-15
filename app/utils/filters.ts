@@ -1,7 +1,10 @@
 import type { DealView } from '../composables/useDeals'
 import { categoryLabel, depthOf, ERROR_LEVELS, EVIDENCE, EVIDENCE_ORDER, evidenceOf, evidenceText } from './deal'
+import { TOPICS } from '../../lib/topics'
 import { FLAG_QUERY, flagFromQuery, flagLabel } from './format'
 import type { Locale } from './locale'
+import { matchText, tagLabel } from './search'
+import { topicFromSlug, topicName } from './topics'
 
 export type SortKey =
   | 'destacadas' | 'sospecha' | 'interes' | 'profundidad' | 'precio' | 'recientes'
@@ -53,7 +56,7 @@ export function sortsFor(loc: Locale = 'es'): typeof SORTS {
 const OTHER_SORT_LABEL_EN: Partial<Record<SortKey, string>> = {
   producto: 'Product', marca: 'Brand', tienda: 'Store', referencia: 'Reference',
   puntuacion: 'Score', descuento: 'Declared discount', sospecha: 'Error', interes: 'Interest',
-  profundidad: 'Depth', recientes: 'Oldest',
+  profundidad: 'Cut', recientes: 'Oldest',
 }
 const OTHER_SORT_LABEL: Partial<Record<SortKey, string>> = {
   producto: 'Producto', marca: 'Marca', tienda: 'Tienda', referencia: 'Referencia',
@@ -64,10 +67,16 @@ const OTHER_SORT_LABEL: Partial<Record<SortKey, string>> = {
 export const MIN_DISCOUNTS = [0, 25, 50, 75, 90]
 export const INTEREST_LEVELS = [25, 50, 75]
 export const PRICE_BUCKETS = [25, 50, 100, 250, 500, 1000]
+/** One-tap price ranges for the panel. */
+export const PRICE_RANGES: { min: number | null; max: number | null }[] = [
+  { min: null, max: 25 }, { min: 25, max: 100 }, { min: 100, max: 300 }, { min: 300, max: null },
+]
 const PRICE_CURRENCIES = new Set(['USD', 'EUR', 'GBP'])
 
 export interface FilterState {
   flag: string; stores: string[]; brands: string[]; category: string
+  /** Product tags (lib/tags.ts), any of them; one kind of find (lib/topics.ts). */
+  tags: string[]; topic: string
   /** Minimum depth against the reference (declared discount when there is none). */
   min: number
   text: string
@@ -102,6 +111,7 @@ export function filtersFromQuery(query: Query = {}, hideGames = true, directDefa
   const dir = one(query.dir)
   return {
     flag: flagFromQuery(one(query.tipo)), stores: many(query.tienda), brands: many(query.marca), category: one(query.cat),
+    tags: many(query.etiqueta), topic: topicFromSlug(one(query.tema))?.id ?? '',
     min: percent(query.min, 99), text: one(query.q).trim(),
     direct: one(query.directas) === '1' || (directDefault && one(query.intermediarios) !== '1'),
     directDefault,
@@ -123,14 +133,14 @@ export function hasFilters(s: FilterState): boolean {
   return activeItems(s).length > 0 || s.sort !== 'destacadas'
 }
 
-/** Accent-insensitive lowercase for the search box. */
-const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es')
+/** A row belongs to a kind of find. Price errors go by today's score, like their page. */
+export const inTopic = (d: Pick<DealView, 'topics' | 'errorScore'>, id: string): boolean =>
+  id === 'errores' ? d.errorScore >= ERROR_LEVELS[0] : !!d.topics?.some(x => x === id)
 
 export const isCorroborated = (d: Pick<DealView, 'seenIn'>): boolean => (d.seenIn?.length ?? 0) >= 2
 
 export function applyFilters(deals: readonly DealView[], state: Partial<FilterState> = {}): DealView[] {
   const s = { ...filtersFromQuery(), ...state }
-  const needle = fold(s.text)
   const inPriceScope = (d: DealView) => PRICE_CURRENCIES.has(d.currency)
   const list = deals.filter(d =>
     (!s.hideGames || s.games || s.category === 'videojuegos' || d.category !== 'videojuegos')
@@ -141,15 +151,16 @@ export function applyFilters(deals: readonly DealView[], state: Partial<FilterSt
     && (!s.stores.length || s.stores.includes(d.store))
     && (!s.brands.length || (!!d.brand && s.brands.includes(d.brand)))
     && (!s.category || d.category === s.category)
+    && (!s.topic || inTopic(d, s.topic))
+    && (!s.tags.length || s.tags.some(id => d.tags?.includes(id)))
     && (!s.min || (depthOf(d) ?? 0) >= s.min)
     && (!s.evidence.length || s.evidence.includes(evidenceOf(d)))
     && (!s.interest || (d.interest ?? 0) >= s.interest)
     && (!s.errorLevel || d.errorScore >= s.errorLevel)
     && (!s.staff || !!d.staffPick)
     && (!s.corroborated || isCorroborated(d))
-    && (!s.direct || d.direct)
-    && (!needle || fold(`${d.title} ${d.brand ?? ''} ${d.store} ${d.category ? `${categoryLabel(d.category)} ${categoryLabel(d.category, 'en')}` : ''}`).includes(needle)))
-  return sortDeals(list, s.sort, s.dir)
+    && (!s.direct || d.direct))
+  return sortDeals(matchText(list, s.text), s.sort, s.dir)
 }
 
 /** Missing values go last in either direction. Ties keep the better score, then file order. */
@@ -185,6 +196,9 @@ export function filterOptions(deals: readonly DealView[], state: FilterState, lo
   const stores = keepSelected(tally(base({ stores: [] }).map(d => d.store)), state.stores)
   const brands = keepSelected(tally(base({ brands: [] }).map(d => d.brand)), state.brands)
   const categories = keepSelected(tally(base({ category: '', games: true }).map(d => d.category)), state.category ? [state.category] : [])
+  const tags = keepSelected(tally(base({ tags: [] }).flatMap(d => d.tags ?? [])), state.tags)
+  const topicBase = base({ topic: '' })
+  const topics = TOPICS.map(topic => ({ id: topic.id as string, label: topicName(topic, loc), count: topicBase.filter(d => inTopic(d, topic.id)).length }))
   const flagBase = base({ flag: '' })
   const flags = Object.keys(FLAG_QUERY).map(flag => ({ flag, query: FLAG_QUERY[flag]!, label: flagLabel(flag, loc), count: flagBase.filter(d => d.flag === flag).length })).filter(o => o.count > 0 && o.count < flagBase.length)
   const minBase = base({ min: 0 })
@@ -221,7 +235,7 @@ export function filterOptions(deals: readonly DealView[], state: FilterState, lo
     interes: all.some(d => d.interest != null),
     profundidad: all.some(d => depthOf(d) != null),
   }
-  return { stores, brands, categories, flags, mins, minFacet, maxes, evidence, interests, errorLevels,
+  return { stores, brands, categories, tags, topics, topicTotal: topicBase.length, flags, mins, minFacet, maxes, evidence, interests, errorLevels,
     freshCount, directCount, staffCount, corroboratedCount,
     middlemanCount: directBase.length - directCount,
     showFresh: freshCount > 0 && freshCount < freshBase.length,
@@ -245,7 +259,7 @@ export type QueryPatch = Record<string, string | number | string[] | null>
 export interface ActiveItem { id: string; label: string; patch: QueryPatch }
 
 const ACTIVE_WORDS = {
-  es: { q: 'Búsqueda', cat: 'Categoría', brand: 'Marca', store: 'Tienda', from: 'Desde', to: 'Hasta', depth: (n: number) => `Profundidad: ${n} % o más`, evidence: 'Evidencia', interest: (n: number) => `Interés: ${n} o más`, error: (n: number) => `Error: ${n} o más`, direct: 'Solo enlaces directos', middle: 'Con intermediarios', games: 'Con videojuegos', fresh: 'Nuevas hoy', staff: 'Elección editorial', corroborated: 'En dos fuentes o más' },
+  es: { q: 'Búsqueda', cat: 'Categoría', brand: 'Marca', store: 'Tienda', from: 'Desde', to: 'Hasta', depth: (n: number) => `Rebaja: ${n} % o más`, evidence: 'Evidencia', interest: (n: number) => `Interés: ${n} o más`, error: (n: number) => `Error: ${n} o más`, direct: 'Solo enlaces directos', middle: 'Con intermediarios', games: 'Con videojuegos', fresh: 'Nuevas hoy', staff: 'Elección editorial', corroborated: 'En dos fuentes o más' },
   en: { q: 'Search', cat: 'Category', brand: 'Brand', store: 'Store', from: 'From', to: 'Up to', depth: (n: number) => `Cut: ${n}% or more`, evidence: 'Evidence', interest: (n: number) => `Interest: ${n} or more`, error: (n: number) => `Error: ${n} or more`, direct: 'Direct links only', middle: 'With indirect links', games: 'With video games', fresh: 'New today', staff: 'Editors\' pick', corroborated: 'In two sources or more' },
 }
 
@@ -255,11 +269,14 @@ export function activeItems(s: FilterState, loc: Locale = 'es'): ActiveItem[] {
   const out: ActiveItem[] = []
   const add = (id: string, label: string, patch: QueryPatch) => out.push({ id, label, patch })
   if (s.text) add('q', `${w.q}: ${s.text}`, { q: null })
+  const topic = s.topic ? topicFromSlug(s.topic) : null
+  if (topic) add('tema', topicName(topic, loc), { tema: null })
+  for (const id of s.tags) add(`etiqueta:${id}`, tagLabel(id, loc), { etiqueta: s.tags.filter(x => x !== id) })
   if (s.category) add('cat', `${w.cat}: ${categoryLabel(s.category, loc)}`, { cat: null })
   for (const b of s.brands) add(`marca:${b}`, `${w.brand}: ${b}`, { marca: s.brands.filter(x => x !== b) })
   for (const t of s.stores) add(`tienda:${t}`, `${w.store}: ${t}`, { tienda: s.stores.filter(x => x !== t) })
-  if (s.priceMin !== null) add('desde', `${w.from} ${s.priceMin}`, { desde: null })
-  if (s.max !== null) add('max', `${w.to} ${s.max}`, { max: null })
+  if (s.priceMin !== null) add('desde', `${w.from} $${s.priceMin}`, { desde: null })
+  if (s.max !== null) add('max', `${w.to} $${s.max}`, { max: null })
   if (s.min) add('min', w.depth(s.min), { min: null })
   for (const k of s.evidence) add(`evidencia:${k}`, `${w.evidence}: ${evidenceText(k as keyof typeof EVIDENCE, loc).label}`, { evidencia: s.evidence.filter(x => x !== k) })
   if (s.interest) add('interes', w.interest(s.interest), { interes: null })
@@ -276,7 +293,7 @@ export function activeItems(s: FilterState, loc: Locale = 'es'): ActiveItem[] {
 
 /** Clears every filter and the sort; keeps the view and anything that is not a filter (?dia=). */
 export const RESET_PATCH: QueryPatch = {
-  q: null, cat: null, marca: null, tienda: null, desde: null, max: null, min: null, evidencia: null,
+  q: null, cat: null, etiqueta: null, tema: null, marca: null, tienda: null, desde: null, max: null, min: null, evidencia: null,
   interes: null, error: null, tipo: null, directas: null, intermediarios: null, juegos: null, nuevas: null,
   elegida: null, corroborada: null, orden: null, dir: null,
 }

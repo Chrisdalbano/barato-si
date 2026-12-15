@@ -18,6 +18,8 @@ export function useDealFilters(deals: Ref<DealView[]>, hideGames: Ref<boolean>, 
   const defaultsToDirect = computed(() => directDefault.value && deals.value.some(d => d.direct))
   const state = computed(() => filtersFromQuery(ready.value ? route.query : {}, hideGames.value, defaultsToDirect.value))
   const options = computed(() => filterOptions(deals.value, state.value, locale.value))
+  /** The same options with nothing chosen: the fixed order of every list in the panel. */
+  const totals = computed(() => filterOptions(deals.value, filtersFromQuery({ intermediarios: '1', juegos: '1' }, hideGames.value, defaultsToDirect.value), locale.value))
   const items = computed(() => activeItems(state.value, locale.value))
   const active = computed(() => hasFilters(state.value))
   const results = computed(() => applyFilters(deals.value, state.value))
@@ -33,7 +35,7 @@ export function useDealFilters(deals: Ref<DealView[]>, hideGames: Ref<boolean>, 
     if (next.orden === 'destacadas') { delete next.orden; delete next.dir }
     if (next.vista === 'lista') next.vista = 'tabla'
     if (next.vista !== 'tabla') delete next.vista
-    router.replace({ query: next })
+    router.replace({ path: route.path, query: next })
   }
   function reset() { set(RESET_PATCH) }
 
@@ -62,5 +64,5 @@ export function useDealFilters(deals: Ref<DealView[]>, hideGames: Ref<boolean>, 
     set({ orden: orden ?? null, dir: dir ?? null })
   }
 
-  return { ready, state, options, items, active, results, set, reset, toggleIn, toggleMiddlemen, sortBy, setSort }
+  return { deals, ready, state, options, totals, items, active, results, set, reset, toggleIn, toggleMiddlemen, sortBy, setSort }
 }

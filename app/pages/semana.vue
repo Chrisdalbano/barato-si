@@ -28,14 +28,10 @@ const pct = (v: number) => formatDiscount(v, locale.value)
 
 <template>
   <div class="wrap wk">
-    <header class="wk__head">
-      <p class="eyebrow">{{ t.week.eyebrow }}</p>
-      <h1 class="wk__title">{{ c?.title ?? t.week.eyebrow }}<span class="wk__dot" aria-hidden="true">.</span></h1>
-      <p v-if="w && c" class="wk__range"><time :datetime="w.from">{{ c.range }}</time></p>
-      <p v-if="c" class="wk__lede">{{ c.lede }}</p>
-      <p v-if="c?.thin" class="wk__thin">{{ c.thin }}</p>
-      <p class="wk__rss"><a :href="locale === 'en' ? '/en/week.xml' : '/semana.xml'">{{ t.week.rss }}</a> <span>{{ t.week.rssNote }}</span></p>
-    </header>
+    <PageHead :title="c?.title ?? t.week.eyebrow" :lede="t.week.lede">
+      <time v-if="w && c" :datetime="w.from">{{ c.range }}</time>, <a :href="locale === 'en' ? '/en/week.xml' : '/semana.xml'">RSS</a>
+    </PageHead>
+    <p v-if="c" class="wk__lede">{{ c.lede }} {{ c.thin }}</p>
 
     <template v-if="w && c">
       <section class="wk__sec" aria-labelledby="wk-drops">
@@ -105,15 +101,7 @@ const pct = (v: number) => formatDiscount(v, locale.value)
 </template>
 
 <style scoped>
-.wk__head { padding: clamp(20px, 3vw, 36px) 0 clamp(16px, 2vw, 24px); }
-.wk__title { margin: 6px 0 8px; font-size: clamp(2rem, 4.5vw, 3.5rem); line-height: 1; font-weight: 600; letter-spacing: -0.045em; }
-.wk__dot { color: var(--accent-lead); }
-.wk__range { margin: 0 0 10px; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--fg-secondary); }
-.wk__lede { margin: 0; max-width: var(--container-max-prose); font-size: clamp(1rem, 1.4vw, 1.125rem); color: var(--fg-secondary); }
-.wk__thin { margin: 10px 0 0; max-width: var(--container-max-prose); font-size: 0.9375rem; color: var(--fg-primary); }
-.wk__rss { margin: 12px 0 0; font-size: 0.8125rem; color: var(--fg-muted); }
-.wk__rss a { color: var(--fg-primary); text-underline-offset: 3px; margin-right: 6px; }
-.wk__rss a:hover { color: var(--link-fg); }
+.wk__lede { margin: 0; padding: 10px 0 0; border-top: 2px solid var(--fg-primary); max-width: none; font-size: 0.8125rem; color: var(--fg-secondary); }
 
 .wk__sec { padding: 16px 0 20px; border-top: 1px solid var(--border); }
 .wk__sec:first-of-type { border-top: 2px solid var(--fg-primary); }

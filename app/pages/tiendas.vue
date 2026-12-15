@@ -25,11 +25,8 @@ const best = computed(() => {
 
 <template>
   <div class="wrap">
-    <header class="sh">
-      <h1 class="sh__title">{{ t.stores.title }}</h1>
-      <p class="sh__lede">{{ t.stores.lede(landing.stores.length) }}</p>
-    </header>
-    <ul class="st">
+    <PageHead :title="t.stores.title" :lede="t.stores.lede(landing.stores.length)" />
+    <ul class="st st--first">
       <li v-for="s in landing.stores" :key="s.slug">
         <NuxtLink :to="storePath(s.name, locale)!" class="st__row">
           <span class="st__name">{{ s.name }}</span>
@@ -52,9 +49,7 @@ const best = computed(() => {
 </template>
 
 <style scoped>
-.sh { padding: clamp(18px, 2.4vw, 32px) 0 16px; border-bottom: 2px solid var(--fg-primary); }
-.sh__title { margin: 0 0 6px; font-size: clamp(1.75rem, 3.6vw, 3rem); line-height: 1.02; font-weight: 700; letter-spacing: -0.04em; }
-.sh__lede { margin: 0; font-size: 0.9375rem; color: var(--fg-secondary); }
+.st--first { border-top: 2px solid var(--fg-primary); }
 .st { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 0 32px; margin: 0; padding: 0; list-style: none; }
 .st__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--fg-primary); text-decoration: none; }
 .st__row:hover .st__name { text-decoration: underline; text-underline-offset: 3px; }

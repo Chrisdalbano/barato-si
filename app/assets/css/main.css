@@ -75,3 +75,16 @@ a { color: var(--link-fg); }
 .prose { max-width: var(--container-max-prose); }
 .prose p { margin: 0 0 1em; }
 code { font-family: var(--font-mono); font-size: 0.9em; }
+
+/* A surface still waiting for its content. One slow sweep, none with reduced motion. */
+.skel { background: var(--bg-surface) linear-gradient(100deg, transparent 30%, var(--bg-canvas) 50%, transparent 70%) no-repeat -150% 0 / 60% 100%; animation: skel 1.4s linear infinite; }
+@keyframes skel { to { background-position: 250% 0; } }
+
+/* Between pages: the old one leaves at once, the new one settles in. Nothing changes size. */
+.page-enter-active { transition: opacity 160ms ease-out; }
+.page-leave-active { transition: opacity 80ms ease-in; }
+.page-enter-from, .page-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; }
+  .page-enter-active, .page-leave-active { transition: none; }
+}

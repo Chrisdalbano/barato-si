@@ -605,3 +605,21 @@ Branch `v4.2-return-visits`, not merged.
 - English evidence comes from `errorSignalsEn` and `ai.noteEn`. An English page never falls back to the Spanish text; an old row without English lines shows none.
 - English paths: `/en/price-errors` and `/en/archive`. `/en/errores` and `/en/archivo` are prerendered as forwarding pages.
 - The oracle, archive and API moved to the footer. The header is Today, Price errors, Stores, This week, Saved. On phones the language switch sits on the brand row.
+
+## 2026-12-15: v7, one navigation, one header, filters and search
+
+Asked by the owner: two rows of tabs, layout jumping between them, a poor filter sidebar, better paging with skeletons, AutoAnimate, tags and a smarter search.
+
+- **One navigation.** `TopicTabs` is gone. Kinds of finds (recorded lows, half off, under $25, free, clearance) are a filter in the list, `?tema=`. Their pages stay for search engines and are linked at the bottom of the home page. Price errors exists once, in the top nav.
+- **One header.** `PageHead.vue` on every section. Same title size, same position. Before, titles sat between 77 and 109 px in four sizes. Do not give a page its own header.
+- **Filters** (`FilterPanel`, `FilterGroup`, `FacetList`): folding groups that show their choice when closed. No scrollbar of its own on desktop: the panel sticks by its bottom edge when taller than the window. Row order comes from `totals` (nothing chosen), so rows never move while counts change. Evidence, corroboration and similar sit under "More filters".
+- **Paging** (`DealExplorer`): 24 at a time, loaded 500 px ahead with `DealSkeleton` holding the place, 4 automatic loads, then a button so the footer is reachable. All of today is already in the page, so this is drawing, not fetching. The archive does fetch, and shows the same skeleton.
+- **Search** (`SearchBox`, `utils/search.ts`): reads a sentence into filters ("laptop under 800", "freidora 30 %"), completes tags, categories, brands and stores, shows matching finds. `/` focuses it. Typos are only tried when nothing matches exactly. Nothing leaves the browser. What it cannot read stays as search words.
+- **Tags**: `?etiqueta=`, from `lib/tags.ts`. Plain links on the card.
+- **AutoAnimate** (`@formkit/auto-animate`, approved by the owner): grid, filter rows, active filters, saved list. It follows `prefers-reduced-motion` by itself.
+
+Bugs found on the way, all three older than this round:
+
+- `router.replace({ query })` without a path resolves an alias to its original record, so any filter on `/en/` sent the reader to the Spanish page. Always pass `path: route.path`; `tests/ui-navigation.test.ts` checks it.
+- The home page could scroll sideways: screen-reader text inside the carousel escaped a track that was not positioned.
+- Photos were cropped: the frame's grid row grew to the picture's height.
