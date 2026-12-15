@@ -9,7 +9,9 @@ function amount(raw: string): number {
 }
 
 export function parsePrices(title: string): { price: number | null; listPrice: number | null; currency: string } {
-  const values = [...title.matchAll(money)].map(m => {
+  // A feed can glue two prices together ("$23.9829.97", 2026-12-08). Neither reading is safe: skip the amount.
+  const glued = (m: RegExpMatchArray) => !!m[2] && (/^[.,]?\d/.test(title.slice(m.index! + m[0].length)) || /[.,]\d{4,}/.test(m[2]))
+  const values = [...title.matchAll(money)].filter(m => !glued(m)).map(m => {
     const symbol = (m[1] || m[4] || '').toUpperCase()
     const before = title.slice(Math.max(0, m.index! - 35), m.index).toLowerCase()
     const after = title.slice(m.index! + m[0].length, m.index! + m[0].length + 24).toLowerCase()

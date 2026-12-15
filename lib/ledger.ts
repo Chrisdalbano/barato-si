@@ -48,6 +48,16 @@ export function decodeLedger(json: string): PriceLedger {
 }
 
 export const emptyLedger = (now: Date): PriceLedger => ({ version: 1, updatedAt: now.toISOString(), products: {} })
+/**
+ * A row 50 times the product's median is a misread feed, never a price. Only highs go:
+ * a very low row may be the pricing mistake this index exists to find.
+ */
+export function dropImpossibleHighs<T extends { p: number }>(series: T[]): T[] {
+  if (series.length < 5) return series
+  const sorted = series.map(r => r.p).sort((a, b) => a - b)
+  const median = sorted[Math.floor(sorted.length / 2)]!
+  return median > 0 ? series.filter(r => r.p < median * 50) : series
+}
 export function pruneLedger(ledger: PriceLedger, now: Date, maxBytes = LEDGER_LIMIT): PriceLedger {
   const today = now.toISOString().slice(0, 10)
   const cutoff = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 119 * 86400000).toISOString().slice(0, 10)
@@ -57,7 +67,7 @@ export function pruneLedger(ledger: PriceLedger, now: Date, maxBytes = LEDGER_LI
     for (const row of value.series) if (row.d >= cutoff && row.d <= today && Number.isFinite(row.p) && row.p >= 0) {
       if (!days.has(row.d) || days.get(row.d)!.p > row.p) days.set(row.d, { ...row })
     }
-    const series = [...days.values()].sort((a,b) => a.d.localeCompare(b.d))
+    const series = dropImpossibleHighs([...days.values()].sort((a,b) => a.d.localeCompare(b.d)))
     if (series.length) products[key] = { ...value, series }
   }
   const result: PriceLedger = { version: 1, updatedAt: now.toISOString(), products }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { decodeLedger, emptyLedger, encodeLedger, pruneLedger } from '../lib/ledger'
+import { decodeLedger, dropImpossibleHighs, emptyLedger, encodeLedger, pruneLedger } from '../lib/ledger'
 import { recoverLedger } from '../scripts/ledger-backfill'
+import { parsePrices } from '../lib/prices'
 import { TOPICS, topicsOf } from '../lib/topics'
 import { topicPages, topicPaths } from '../lib/landing'
 import { buildPayload } from '../scripts/indexnow'
@@ -143,4 +144,18 @@ it('adds only the six confirmed store feeds to the DealNews queue', () => {
   const pages = configuredSources({}).find(s => s.name === 'DealNews')!.pages!
   expect(pages).toHaveLength(21)
   expect(pages.slice(-6).map(p => new URL(p.url).pathname.split('/')[2])).toEqual(['Target', 'Home-Depot', 'Lowes', 'Costco', 'Best-Buy', 'Kohls'])
+})
+
+describe('misread feed prices', () => {
+  it('refuses two prices glued together and keeps ordinary ones', () => {
+    expect(parsePrices('Office Professional 2021 $23.9829.97').price).toBeNull()
+    expect(parsePrices('Office Professional 2021 $23.98').price).toBe(23.98)
+    expect(parsePrices('Laptop $1,299.99 (was $1,999.00).')).toMatchObject({ price: 1299.99, listPrice: 1999 })
+    expect(parsePrices('Desk for $200. Free shipping').price).toBe(200)
+  })
+  it('drops impossible highs from a series and never a low', () => {
+    const p = (...v: number[]) => v.map(p => ({ p }))
+    expect(dropImpossibleHighs(p(29.97, 29.97, 23982, 23982, 23.98, 23.98, 23.98))).toEqual(p(29.97, 29.97, 23.98, 23.98, 23.98))
+    expect(dropImpossibleHighs(p(1000, 1000, 1000, 1000, 1))).toHaveLength(5)
+  })
 })
