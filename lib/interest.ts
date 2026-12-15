@@ -1,7 +1,8 @@
 import type { Deal, GateReport } from './types.ts'
 import { brandOf, brandTier, productKey } from './identity.ts'
+import { expiredOffer } from './cleanup.ts'
 import { roundup } from './errors.ts'
-export type RejectReason = 'store-cap' | 'apparel' | 'food' | 'beauty' | 'seasonal-decor' | 'gift-card' | 'low-value' | 'noname-inflated' | 'middleman-duplicate' | 'catalog-price' | 'replacement-part' | 'variant-duplicate' | 'stale-price' | 'not-consumer' | 'unvetted-drop'
+export type RejectReason = 'product-duplicate' | 'expired-offer' | 'source-removed' | 'store-cap' | 'apparel' | 'food' | 'beauty' | 'seasonal-decor' | 'gift-card' | 'low-value' | 'noname-inflated' | 'middleman-duplicate' | 'catalog-price' | 'replacement-part' | 'variant-duplicate' | 'stale-price' | 'not-consumer' | 'unvetted-drop'
 export const isGame = (d: Deal) => d.category === 'videojuegos'
 // A store's own catalog is a price list, not a deal: nobody posted it. It feeds the
 // ledger and the private watch every run, and is published only with a real discount.
@@ -106,8 +107,13 @@ export function maxAgeHours(d: Deal): number {
   if (/amazon\./i.test(d.storeDomain || d.store)) return soldByAmazon(d) ? 96 : 24
   return d.source === 'DealNews' ? 72 : 48
 }
-export function rejection(d: Deal, now?: Date): RejectReason | undefined {
+function freshnessRejection(d: Deal, now?: Date): RejectReason | undefined {
+  if (now && expiredOffer(d, now)) return 'expired-offer'
   if (now && (now.getTime() - Date.parse(d.publishedAt)) / 3600000 > maxAgeHours(d)) return 'stale-price'
+}
+export function rejection(d: Deal, now?: Date): RejectReason | undefined {
+  const age = freshnessRejection(d, now)
+  if (age) return age
   if (roundup(d.title) || (d.ai?.verdict === 'noise' && d.ai.confidence >= .7)) return 'low-value'
   if (!isGame(d) && tradeItem(d.title)) return 'not-consumer'
   if (unvetted(d)) return 'unvetted-drop'
@@ -115,27 +121,94 @@ export function rejection(d: Deal, now?: Date): RejectReason | undefined {
   if (isGame(d)) return undefined
   const soft = SOFT[d.category || '']
   if (soft && !(depthFor(d) >= SOFT_MIN_DEPTH && (tierOf(d) || d.staffPick || (d.seenIn?.length || 0) >= 2))) return soft
-  if (/\b(?:christmas|halloween|holiday decor|inflatable.*(?:santa|tree)|ornaments?|pajamas?)\b/i.test(d.title)) return 'seasonal-decor'
-  if (/\b(?:gift cards?|gift certificates?)\b/i.test(d.title)) return 'gift-card'
-  if (/\b(?:gaskets?|pressure switch|ignition switch|inlet valve|door seal|replacement (?:part|filter|belt|hose|brush|pads?|bags?)|control board|(?:water-?level|temperature|oxygen|O2) sensor|vent hood|recommended accessory|spool holders?|(?<![\w-])\d{8,10}(?![\w-])|brush roller|side brush(?:es)?|dust bags?|mop pads?|filter (?:set|pack|kit)|accessor(?:y|ies) kit|oem part|[A-Z]{2}\d{2}-\d{5}[A-Z]?)\b/i.test(d.title)) return 'replacement-part'
+  const seasonal = d.source === 'ELEGOO' ? d.title.replace(/\bChristmas Bundle\b/i, 'Bundle') : d.title
+  if (/\b(?:christmas|halloween|holiday decor|inflatable.*(?:santa|tree)|ornaments?|pajamas?)\b/i.test(seasonal)) return 'seasonal-decor'
+  const product = d.title.replace(/\s(?:\+|w\/|with) (?:a )?\$[\d,.]+ (?:Amazon )?gift card\b/gi, '')
+  if (/\b(?:e?gift cards?|gift certificates?)\b/i.test(product)) return 'gift-card'
+  if (/\b(?:gaskets?(?! (?:rgb |mounted )*(?:mechanical |gaming )*keyboard\b)|pressure switch|ignition switch|inlet valve|door seal|replacement (?:part|filter|belt|hose|brush|pads?|bags?)|control board|(?:water-?level|temperature|oxygen|O2) sensor|vent hood|recommended accessory|spool holders?|(?<![\w-])\d{8,10}(?![\w-])|brush roller|side brush(?:es)?|dust bags?|mop pads?|filter (?:set|pack|kit)|(?<!\+ )(?<!\+ espresso )accessor(?:y|ies) kit|oem part|[A-Z]{2}\d{2}-\d{5}[A-Z]?)\b/i.test(d.title)) return 'replacement-part'
   if (isCatalog(d) && !catalogDiscount(d)) return 'catalog-price'
   if (!tierOf(d) && (d.reference?.kind === 'list' || !d.reference) && (d.discountPct || 0) >= 70) return 'noname-inflated'
   if ((d.price < 15 && ['USD','EUR','GBP'].includes(d.currency)) || (d.interest || 0) < 45) return 'low-value'
   return undefined
 }
-// Same store, same price, same opening words: colours and sizes of one offer (eight Oura rings).
-const variantKey = (d: Deal) => [d.store, d.currency, d.price, d.title.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim().split(/\s+/).slice(0, 4).join(' ')].join('|')
-export function applyGate(deals: Deal[], now?: Date): { kept: Deal[]; gate: GateReport } {
-  const gate: GateReport = { considered: deals.length, published: 0, rejected: 0, byReason: {} }
-  const direct = new Set(deals.filter(d => d.direct).map(d => productKey(d) + ':' + d.currency + ':' + d.store.toLowerCase()))
-  const kept: Deal[] = [], variants = new Set<string>()
-  for (const input of [...deals].sort((a, b) => b.errorScore - a.errorScore || (b.reference ? 1 : 0) - (a.reference ? 1 : 0))) {
-    const d = { ...input, ...interestOf(input) }
-    const duplicate = !d.direct && direct.has(productKey(d) + ':' + d.currency + ':' + d.store.toLowerCase())
+// Full normalized title, including capacity, pack size and condition. A truncated
+// title needs price agreement as well since different configurations may be hidden.
+const colour = /\b(?:gold digger|black(?:out)?|white|grey|gray|blue|red|green|yellow|orange|pink|purple|navy|midnight|gold|silver|dune|slate|gum|tan|seaspray|charcoal|ranger green|lunar rock|speed tan|champagne|twilight|cream|clay|royal caviar|mauve|fir sure|pearl next door|coyote|chai|fuchsia|teal|ivory|walnut|toffee|wimbledon white|indigo|oyster|moss)\b/gi
+function variantKey(d: Deal): string | undefined {
+  const title = d.title.toLowerCase()
+    .replace(/\s*\+\s*free shipping$/i, '').replace(/(?:\s+for)?\s*\$[\d.,]+$/, '')
+    .replace(/\bpillow case\b/g, 'pillowcase')
+    // The same truncation can leave a stray letter on one color but not another.
+    .replace(/\s*(?:\.{3}|…)[a-z]?(?=[\s,])/g, ' ')
+  const bare = title.replace(/\s+\+\s+/g, ' ').replace(colour, ' ').replace(/[^\p{L}\d.+]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  if (!bare || bare.length < 5) return
+  const scope = !brandOf(title) && (isCatalog(d) || bare.split(' ').length < 3) ? d.store : ''
+  return [d.currency, scope, bare, /\.\.\.|…/.test(d.title) ? d.price : ''].join('|')
+}
+
+type Group = { offers: Deal[]; keys: Set<string> }
+const trust = (d: Deal) => d.reference && d.reference.kind !== 'list' ? DEPTH_TRUST[d.reference.kind] : 0
+/** Group before interest scoring so corroboration counts. Only a qualifying
+ * offer may win. Keep its own price, link, history and evidence together. */
+export function uniqueOffers(deals: Deal[], now?: Date) {
+  const groups = new Set<Group>()
+  const rejected: RejectReason[] = []
+  const keys = new Map<string, Group>()
+  const models = new Map<string, Deal[]>()
+  for (const d of deals) {
+    const age = freshnessRejection(d, now)
+    if (age) { rejected.push(age); continue }
     const variant = variantKey(d)
-    const reason = duplicate ? 'middleman-duplicate' : rejection(d, now) ?? (variants.has(variant) && d.errorScore < 40 ? 'variant-duplicate' : undefined)
-    if (reason) { gate.rejected++; gate.byReason[reason] = (gate.byReason[reason] || 0) + 1 } else { variants.add(variant); kept.push(d) }
+    const identities = isGame(d) ? [] : [d.currency + ':' + productKey(d)]
+    if (variant && !isGame(d)) identities.push(variant)
+    // As in the original deduper, a model verdict alone cannot link different price points.
+    if (d.ai?.product && !isGame(d)) {
+      const model = d.currency + ':' + d.ai.product.toLowerCase()
+      const matches = models.get(model) || []
+      for (const other of matches) {
+        if (Math.abs(d.price - other.price) <= Math.max(d.price, other.price) * .02)
+          identities.push(d.currency + ':' + productKey(other))
+      }
+      models.set(model, [...matches, d])
+    }
+    const group: Group = { offers: [d], keys: new Set(identities) }
+    // A third row can connect one group's ASIN with another group's title.
+    for (const id of identities) {
+      const match = keys.get(id)
+      if (match && groups.delete(match)) {
+        group.offers.unshift(...match.offers)
+        for (const alias of match.keys) group.keys.add(alias)
+      }
+    }
+    groups.add(group)
+    for (const alias of group.keys) keys.set(alias, group)
   }
+  const kept: Deal[] = []
+  for (const { offers } of groups) {
+    const seenIn = [...new Set(offers.flatMap(d => isGame(d) ? d.seenIn || [d.source] : [d.source]))]
+    const eligible: Deal[] = []
+    for (const offer of offers) {
+      const d = { ...offer, seenIn }
+      Object.assign(d, interestOf(d))
+      const reason = rejection(d)
+      if (reason) rejected.push(reason)
+      else eligible.push(d)
+    }
+    const [winner, ...others] = eligible.sort((a, b) =>
+      trust(b) - trust(a) || Number(!!b.direct) - Number(!!a.direct) ||
+      evidenceOf(b) - evidenceOf(a) || a.price - b.price || b.score - a.score || a.id.localeCompare(b.id))
+    if (!winner) continue
+    kept.push(winner)
+    for (const other of others) rejected.push(winner.direct && !other.direct && productKey(winner) === productKey(other)
+      ? 'middleman-duplicate' : other.source === winner.source ? 'variant-duplicate' : 'product-duplicate')
+  }
+  return { kept, rejected }
+}
+
+export function applyGate(deals: Deal[], now?: Date): { kept: Deal[]; gate: GateReport } {
+  const { kept, rejected } = uniqueOffers(deals, now)
+  const gate: GateReport = { considered: deals.length, published: 0, rejected: rejected.length, byReason: {} }
+  for (const reason of rejected) gate.byReason[reason] = (gate.byReason[reason] || 0) + 1
   // A brand store's whole sale would otherwise fill the page: its deepest cuts stay, the rest wait.
   const byStore = new Map<string, Deal[]>()
   for (const d of kept) if (isCatalog(d) && d.errorScore < 40) byStore.set(d.store, [...(byStore.get(d.store) || []), d])

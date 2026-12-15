@@ -164,6 +164,7 @@ const extraSort = computed(() => (options.value.sorts.some(o => o.value === curr
         <div class="ex__status">
           <p class="ex__count" aria-live="polite">{{ plural(shown.length, ...t.stores.finds, locale) }}</p>
           <ActiveFilters :items="f.items.value" @remove="f.set" @clear="f.reset" />
+          <button v-if="f.items.value.length && state.direct && options.middlemanCount" type="button" class="ex__wider" @click="f.toggleMiddlemen()">{{ t.explorer.wider(options.middlemanCount) }}</button>
         </div>
 
         <DealGrid v-if="state.view === 'cuadricula' && visible.length" :deals="visible" :now="now" :ad-after="ads ? AD_AFTER : undefined" />
@@ -212,6 +213,9 @@ const extraSort = computed(() => (options.value.sorts.some(o => o.value === curr
 
 .ex__status { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; min-height: 36px; padding-bottom: 4px; }
 .ex__count { margin: 0; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.ex__wider { padding: 4px 0; border: 0; background: none; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--link-fg); text-align: left; cursor: pointer; }
+.ex__wider:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .ex__next { display: grid; justify-items: start; }
 .ex__next .sk { width: 100%; }

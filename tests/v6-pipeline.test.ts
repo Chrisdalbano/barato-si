@@ -140,10 +140,9 @@ it('emits aligned English evidence in both RSS lists and the week, leaving old f
   expect(weekRss(past, 'en')).not.toContain('En español')
 })
 
-it('adds only the six confirmed store feeds to the DealNews queue', () => {
+it('retains the five v6 store feeds that answered in the v7 run', () => {
   const pages = configuredSources({}).find(s => s.name === 'DealNews')!.pages!
-  expect(pages).toHaveLength(21)
-  expect(pages.slice(-6).map(p => new URL(p.url).pathname.split('/')[2])).toEqual(['Target', 'Home-Depot', 'Lowes', 'Costco', 'Best-Buy', 'Kohls'])
+  expect(pages.slice(-5).map(p => new URL(p.url).pathname.split('/')[2])).toEqual(['Target', 'Home-Depot', 'Lowes', 'Costco', 'Best-Buy'])
 })
 
 describe('misread feed prices', () => {

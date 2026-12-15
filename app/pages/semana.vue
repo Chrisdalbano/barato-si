@@ -31,7 +31,7 @@ const pct = (v: number) => formatDiscount(v, locale.value)
     <PageHead :title="c?.title ?? t.week.eyebrow" :lede="t.week.lede">
       <time v-if="w && c" :datetime="w.from">{{ c.range }}</time>, <a :href="locale === 'en' ? '/en/week.xml' : '/semana.xml'">RSS</a>
     </PageHead>
-    <p v-if="c" class="wk__lede">{{ c.lede }} {{ c.thin }}</p>
+    <p v-if="c" class="wk__lede">{{ c.lede.split('. ').slice(1).join('. ') }} {{ c.thin }}</p>
 
     <template v-if="w && c">
       <section class="wk__sec" aria-labelledby="wk-drops">
@@ -101,7 +101,7 @@ const pct = (v: number) => formatDiscount(v, locale.value)
 </template>
 
 <style scoped>
-.wk__lede { margin: 0; padding: 10px 0 0; border-top: 2px solid var(--fg-primary); max-width: none; font-size: 0.8125rem; color: var(--fg-secondary); }
+.wk__lede { margin: 0; padding: 10px 0 14px; border-top: 2px solid var(--fg-primary); max-width: none; font-size: 0.8125rem; color: var(--fg-secondary); }
 
 .wk__sec { padding: 16px 0 20px; border-top: 1px solid var(--border); }
 .wk__sec:first-of-type { border-top: 2px solid var(--fg-primary); }

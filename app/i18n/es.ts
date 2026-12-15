@@ -123,6 +123,7 @@ export const es = {
     searchSr: 'Buscar por producto o marca',
     searchPh: 'Prueba «laptop menos de 800» o «freidora 30 %»',
     clearSearch: 'Borrar búsqueda',
+    wider: (n: number) => `Ver ${n} más sin enlace directo a la tienda`,
     popular: 'En la lista de hoy',
     matching: 'Hallazgos que coinciden',
     suggestions: 'Sugerencias',

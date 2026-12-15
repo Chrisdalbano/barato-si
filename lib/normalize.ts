@@ -5,7 +5,7 @@ import { roundup } from './errors.ts'
 import { steamSearch, gogCatalog, bestBuyProducts } from './store-adapters.ts'
 import { cheapSharkStores } from './cheapshark-stores.ts'
 import type { Deal } from './types.ts'
-import { parsePrices } from './prices.ts'
+import { descriptionPrice, parsePrices } from './prices.ts'
 import { discount, scoreDeal } from './rank.ts'
 import { canonicalUrl, dealId } from './dedupe.ts'
 import { decodeEntities, feedItems, plainText, tag } from './feeds.ts'
@@ -80,12 +80,15 @@ export function normalizeSource(source: Source, raw: string, now: Date, previous
       if (expires && Date.parse(expires) <= now.getTime()) continue
       const descriptionHtml = tag(item, 'description')
       const titlePrices = parsePrices(title)
-      // A roundup's description can contain several unrelated products and list prices.
-      if (titlePrices.price === null) continue
-      const parsed = source.name === 'Techbargains' ? titlePrices : parsePrices(title + ' ' + plainText(descriptionHtml))
-      const structured = tag(item, 'dealnews:price')
+      const structured = source.name === 'DealNews' && tag(item, 'dealnews:price')
+      const description = plainText(descriptionHtml)
+      const fallback = titlePrices.price === null && !structured
+      if (fallback && /[$€£]|\b(?:deals|sale|clearance|coupon|offers|discounts|free|save)\b/i.test(title)) continue
+      const parsed = fallback ? descriptionPrice(description)
+        : source.name === 'Techbargains' ? titlePrices : parsePrices(title + ' ' + description)
+      if (!parsed) continue
       const currency = /<dealnews:price[^>]*currency="([A-Z]{3})"/.exec(item)?.[1] || parsed.currency
-      const price = structured ? number(structured) : titlePrices.price
+      const price = structured ? number(structured) : titlePrices.price ?? parsed.price
       if (price === 0 && /\b(?:trial|purchase|order|subscription|membership|with)\b|\bw\//i.test(title)) continue
       const url = tag(item, 'link') || decodeEntities(/<link[^>]+href="([^"]+)"/.exec(item)?.[1] || '')
       // Only source-hosted item pages qualify as attribution, not merchant links or opaque GUIDs.
@@ -94,7 +97,7 @@ export function normalizeSource(source: Source, raw: string, now: Date, previous
       add({ title, url, sourceUrl, price, listPrice: parsed.currency === currency ? parsed.listPrice : null, currency,
         store: tag(item, 'dealnews:retailer') || source.name,
         ...(source.name === 'Techbargains' && safeUrl(url) ? { ...merchant(url), storeUrl: url } : {}), publishedAt: tag(item, 'pubDate') || tag(item, 'updated'),
-        sourceText: plainText(descriptionHtml),
+        sourceText: description,
         category: tag(item, 'dealnews:category') || null,
         image: decodeEntities(/<media:content[^>]+url="([^"]+)"/.exec(item)?.[1] || '') || (source.name === 'Techbargains' ? /<img[^>]+src=["']([^"']+)/i.exec(descriptionHtml)?.[1] : null),
         sourceSignal: number(tag(item, 'slickdeals:score')) ?? undefined,

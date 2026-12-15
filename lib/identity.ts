@@ -12,11 +12,17 @@ const tiers: Record<string, number> = Object.fromEntries([
     // Brands read through their own stores (scripts/sources.ts).
     'Our Place', 'HexClad', 'Ooni', 'Fellow', 'Roborock', 'Dreame', 'Wyze', 'Twelve South', '8BitDo', 'Satechi', 'Keychron', 'ELEGOO', 'Allbirds', 'Cotopaxi', 'Rumpl', 'Wild One', 'Braun', 'Olay', 'CeraVe', 'Neutrogena', 'Gillette', 'Purina', 'Bowflex', 'Peloton', 'Schwinn', 'Callaway', 'JBL', 'Sennheiser', 'Audio-Technica', 'SteelSeries', 'Thermaltake', 'NZXT', 'G.Skill', 'Patriot', 'AOOSTAR', 'Pioneer', 'Onkyo', 'Denon',
     // 2026-11-24: names that reach the page mostly through CamelCamelCamel, which now needs one (lib/interest.ts unvetted).
-    'Bowers & Wilkins', 'Thule', 'Ravensburger', 'Zippo', 'Bandai', 'Beats', 'Shokz', 'Baby Jogger'],
+    'Bowers & Wilkins', 'Thule', 'Ravensburger', 'Zippo', 'Bandai', 'Beats', 'Shokz', 'Baby Jogger',
+    // v7: manufacturers seen in the consumer sample and first-party catalogs.
+    'RØDE', 'Leica', 'Sigma', 'Ecovacs', 'Tineco', 'Vizio', 'Marshall', 'Redragon', 'iBUYPOWER', 'Klein Tools', 'Zojirushi', 'Therabody', 'Solo Stove', 'FlexiSpot', 'Meta', 'Vortex Optics',
+    'Lodge Cast Iron', 'GreenPan', 'BioLite', 'NEMO Equipment', 'Skullcandy', 'JLab', 'BAGSMART', 'CALPAK', 'Melissa & Doug', 'Radio Flyer', 'WalkingPad', 'Tuft & Needle', 'GORUCK', 'Death Wish Coffee', 'Stumptown Coffee'],
 ].flatMap((brands, i) => brands.map(b => [b, i + 1])))
 const escape = (s: string) => s.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')
+const names = new Map(Object.keys(tiers).map(name => [name.toLowerCase(), name]))
+const brandPattern = new RegExp('(?:^|[^a-z0-9])(' + Object.keys(tiers).map(escape).join('|') + ')(?=$|[^a-z0-9])', 'i')
 export function brandOf(title: string): string | null {
-  return Object.keys(tiers).map(brand => ({ brand, index: title.search(new RegExp('(?:^|[^a-z0-9])' + escape(brand) + '(?=$|[^a-z0-9])', 'i')) })).filter(b => b.index >= 0).sort((a,b) => a.index-b.index)[0]?.brand || null
+  const match = brandPattern.exec(title)
+  return match ? names.get(match[1]!.toLowerCase()) ?? null : null
 }
 export const brandTier = (brand: string | null | undefined): number => brand ? tiers[brand] || 0 : 0
 export function asinFrom(url: string | null | undefined): string | null {

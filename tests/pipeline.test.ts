@@ -121,7 +121,8 @@ it('fails closed on unavailable robots and makes no request for disabled sources
 })
 
 it('publishes only product sources, with ITAD opt-in and no leaked key', async () => {
-  expect(configuredSources({}).map(s => s.name)).toEqual(['CheapShark', 'Steam', 'Epic', 'DealNews', 'GOG', 'Techbargains', 'Minisforum', 'GMKtec', 'AOOSTAR', 'Our Place', 'HexClad', 'Stanley', 'Ooni', 'Fellow', 'Roborock', 'Dreame', 'Wyze', 'EcoFlow', 'Jackery', 'Twelve South', '8BitDo', 'Satechi', 'Keychron', 'ELEGOO', 'Allbirds', 'Cotopaxi', 'Rumpl', 'Wild One', 'CamelCamelCamel'])
+  expect(configuredSources({}).map(s => s.name)).toEqual(['CheapShark', 'Steam', 'Epic', 'DealNews', 'GOG', 'Techbargains', 'Minisforum', 'GMKtec', 'AOOSTAR', 'Our Place', 'HexClad', 'Stanley', 'Ooni', 'Fellow', 'Roborock', 'Dreame', 'Wyze', 'EcoFlow', 'Jackery', 'Twelve South', '8BitDo', 'Satechi', 'Keychron', 'ELEGOO', 'Allbirds', 'Cotopaxi', 'Rumpl', 'Wild One',
+    'Lodge Cast Iron', 'GreenPan', 'Stumptown Coffee', 'Death Wish Coffee', 'BioLite', 'NEMO Equipment', 'GORUCK', 'BAGSMART', 'CALPAK', 'Skullcandy', 'JLab', 'Melissa & Doug', 'WalkingPad', 'Tuft & Needle', 'Radio Flyer', 'CamelCamelCamel'])
   const configured = configuredSources({ ITAD_API_KEY: 'test-secret' })
   expect(configured.at(-1)?.kind).toBe('itad')
   const file = await collect(configured, async () => { throw new Error('HTTP 403') }, now)

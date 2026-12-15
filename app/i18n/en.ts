@@ -121,6 +121,7 @@ export const en: Dict = {
     searchSr: 'Search by product or brand',
     searchPh: 'Try "laptop under 800" or "air fryer 30% off"',
     clearSearch: 'Clear search',
+    wider: (n: number) => `Show ${n} more without a direct store link`,
     popular: 'In the list today',
     matching: 'Matching finds',
     suggestions: 'Suggestions',

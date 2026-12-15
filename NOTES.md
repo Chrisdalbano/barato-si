@@ -408,3 +408,450 @@ Macy's (11 normalized in the probe) returned HTTP 406 as request 21 in the real 
 - Parsed the six RSS files (30 daily items, 0 errors, 1 weekly item per language), checked paired item links, observed series and bilingual signal lengths, and verified discovery paths. Re-emitted the same collection through the output writer for CRLF, comparing the current JSON, raw archive, feeds and discovery documents with the originals after newline normalization.
 - `npm test` passed 391 tests in 24 files. `npm run typecheck:lib` and `npx nuxt typecheck` passed. Plain `npx nuxt generate` failed with ERR_UNSUPPORTED_ESM_URL_SCHEME on raw Windows paths across the shared node_modules junction. Invoking the same Nuxt generate command with a local buildDir override of `.nuxt/v6-pipeline-build` succeeded, 364 routes. All 137 sitemap destinations existed in the generated site. Both saved pages existed outside the sitemap.
 - No second collection with the reduced feed list, authenticated model request, live IndexNow POST, deployment, browser check or observation of GitHub schedule delivery. No commit or push.
+
+## 2026-12-15 (v7)
+
+### Baseline before changes
+
+Replayed the 20:23:35.454Z private snapshot at its own timestamp through v6 dedupe, cache-only classify, score, dedupe and applyGate. 3,042 normalized rows became 2,881 gate inputs. The replay matched every published reason count before the global cap. Of 937 passes, 791 were games. The cap removed 731 games and zero non-games. All 146 non-game passes appeared in the 206 published. Only sources with non-game gate inputs appear below. Unlisted reasons had zero hits.
+
+| Source | Total | apparel | beauty | catalog-price | food | gift-card | low-value | noname-inflated | not-consumer | pass | replacement-part | seasonal-decor | stale-price | unvetted-drop | variant-duplicate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8BitDo | 10 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| AOOSTAR | 13 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Allbirds | 139 | 138 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| CamelCamelCamel | 99 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 14 | 0 | 0 | 51 | 25 | 2 |
+| Cotopaxi | 45 | 45 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| DealNews | 292 | 25 | 3 | 0 | 4 | 2 | 104 | 3 | 0 | 34 | 1 | 4 | 112 | 0 | 0 |
+| Dreame | 45 | 1 | 1 | 39 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| ELEGOO | 154 | 0 | 0 | 128 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 23 | 0 | 0 | 0 |
+| EcoFlow | 44 | 0 | 0 | 38 | 0 | 0 | 0 | 0 | 0 | 2 | 4 | 0 | 0 | 0 | 0 |
+| Fellow | 19 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| GMKtec | 35 | 0 | 0 | 34 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| HexClad | 117 | 0 | 0 | 115 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Keychron | 13 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Minisforum | 54 | 0 | 0 | 52 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| Ooni | 32 | 0 | 0 | 30 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Our Place | 104 | 0 | 0 | 104 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Roborock | 50 | 0 | 0 | 46 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 |
+| Rumpl | 4 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Satechi | 11 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Stanley | 66 | 0 | 0 | 62 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 1 | 0 | 0 | 0 |
+| Techbargains | 576 | 10 | 8 | 0 | 24 | 5 | 117 | 0 | 0 | 75 | 1 | 6 | 330 | 0 | 0 |
+| Twelve South | 76 | 8 | 0 | 63 | 0 | 0 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| Wild One | 36 | 0 | 0 | 36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Wyze | 50 | 0 | 0 | 45 | 0 | 0 | 1 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Total | 2084 | 227 | 12 | 860 | 28 | 8 | 231 | 3 | 3 | 146 | 11 | 35 | 493 | 25 | 2 |
+
+<details><summary>Non-game sample by reason, ten distinct titles each where available</summary>
+
+**apparel**
+
+- Dreame — Dreame Z1 Pro Robotic Pool Cleaner - Free Gift Sunglasses
+- Techbargains — Vigrue M3 Socket Head Hex Cap Screw Bolts Assortment Kit (610-Pieces) $10.99
+- DealNews — Banana Republic Factory Men's Slim Travel Pants for $24 + free shipping w/ $50
+- Allbirds — Women's Varsity Strap - Blizzard (Blizzard Sole) — 5
+- Cotopaxi — Ambato Pant - Women's — Mineral / XS
+- Cotopaxi — Viaje 35L Travel Duffel — Aster
+- Allbirds — Women's Cruiser Slip On Terry - Warm White (Warm White Sole) — 7
+- Allbirds — Women's Dasher NZ - Light Burnt Olive (Natural White Sole) — 5
+- Allbirds — Men's Cruiser Canvas - Warm White (Natural White Sole) — 10
+- Allbirds — Men's Varsity Airy - Mushroom (Blizzard Sole) — 8
+
+**beauty**
+
+- Dreame — Dreame Pocket Aura Hair Dryer
+- Techbargains — Neutrogena 3.4oz Ultra Gentle Daily Face Moisturizer $4.01
+- Techbargains — Neutrogena 9.1oz Oil Free Acne Face Wash $3.67
+- Techbargains — Happy Nuts 8.5 oz Men's Ultimate Stocking Stuffers Nut & Body Wash $8.98
+- Techbargains — Oral-B 3D White Action Power Toothbrush (Multi-Colored) $7.66
+- DealNews — eBay Live Fragrance Auctions for $1 starts + shipping varies
+- Techbargains — Panasonic ARC5 5-Blades System Electric Foil Shaver & Razor $239.99
+- DealNews — Sensodyne Pronamel Daily Protection Enamel Toothpaste 3-Pack for $11 via Sub. & Save + free shipping w/ Prime
+- DealNews — Philips Norelco Shaver 5000X Rechargeable Wet & Dry Shaver w/ Precision Trimmer for $40 + free shipping
+- Techbargains — Degree Men's 2.6oz Ultra Fresh Antiperspirant Deodorant $8.55
+
+**catalog-price**
+
+- Dreame — Dreame Aqua10 Ultra Roller Robot Vacuum (App Only) — White
+- Dreame — Dreame T60 Massage Gun
+- Twelve South — ButterFly SE 15W - Black
+- Our Place — Ceramic Nonstick Perfect Pot 2.75 qt. — Blue Salt
+- ELEGOO — ASA Filament 10 kg — Deep Black
+- Roborock — Roborock Saros 10- trade in — Black
+- ELEGOO — ABS-Like Resin V3.0 Pro 5 kg — #Grey
+- Minisforum — MINISFORUM AtomMan G1 Pro-89A6 — AMD Ryzen™ 9 8945HX / 32GB RAM+1TB SSD | Estimated shipping time: Early Jan. 2027
+- Twelve South — AirFly Pro 2 - Black Ice
+- Ooni — Ooni Medium Pizza Table Bundle
+
+**food**
+
+- Techbargains — Slyuexu 8-Mode 66' 200LED Solar String Lights (2-Pack) $5.99
+- Techbargains — Rubbermaid Brilliance Airtight Food Storage Container (16-Cup) $11.99
+- DealNews — Mini Peppermint Candy Canes 100-Pack for $9 + free shipping w/ Prime
+- Techbargains — Sensodyne Pronamel 4oz Daily Protection Enamel Toothpaste (3-Pack) $11.15
+- DealNews — Drinks and Snacks at Amazon for $10 off $20 + free shipping w/ Prime
+- Techbargains — Reese's Snack Size Milk Chocolate Peanut Butter Cups (25-Count) $5.10
+- Techbargains — Lifewit Food Contanier Lid Kitchen Cabinet Organizer $8.96
+- Techbargains — Doritos 1oz Nacho Cheese Tortilla Chips (10-Pack) $2.79
+- Techbargains — Polrai Magnetic Cup Holder (2-Pack) $9.99
+- Techbargains — Amazon Grocery 30oz Organic Refined Coconut Oil $5.69
+
+**gift-card**
+
+- Techbargains — Nintendo eShop $100 Gift Card (Email Delivery) $85
+- Techbargains — Chipotle $50 eGift Card + Bonus $10 Amazon Gift Card $50
+- Techbargains — Meta Glasses Gen 3 Adventurer 3K Video 12MP AI Glasses (Standard) + $50 Amazon Gift Card $254
+- Techbargains — Google Play $100 eGift Card + $10 Amazon Gift Card $100
+- Techbargains — Uber $100 Physical Gift Card $85
+- DealNews — Meta Adventurer Smart AI Glasses w/ $50 Amazon Gift Card for $194 + free shipping
+- DealNews — $200 Visa Gift Card at Staples: No purchase fee + free shipping
+- Minisforum — MINISFORUM Gift Card — $10.00
+
+**low-value**
+
+- DealNews — LG FlushFit Top Control Built-In Dishwasher w/ Third Rack for $649 + free shipping
+- DealNews — LG TurboWash 360 Stackable Front-Load Washer w/ Steam Cycle for $999 + $39 delivery
+- Techbargains — Ecovacs Deebot X11S PRO Omni Self-Washing Roller Robot Vacuum and Mop $535.39
+- Techbargains — Zojirushi NS-ZCC18 10-Cup Neuro Fuzzy Rice Cooker $172.49
+- DealNews — Vizio VQD50M-08 Quantum Series 50" QLED 4K Smart TV for $187 + free shipping
+- Techbargains — Klein Tools 1025 Multi-Purpose Wire Stripper $16.98
+- DealNews — Marshall Acton III Bluetooth Home Speaker for $150 + free shipping
+- DealNews — iBUYPOWER Slate Core Ultra 5 225F Gaming Desktop w/ Arc B570 10GB for $800 + free shipping
+- Wyze — Cam Plus — 30-Day Free Trial
+- DealNews — Utopia Bedding Waterproof Mattress Protector for $10 + free shipping w/ Prime
+
+**noname-inflated**
+
+- DealNews — Vamvo Portable 1080P Mini Projector w/ WiFi, HDMI, & USB for $76 + free shipping
+- DealNews — Macy's Tahlina Festive 3-Piece Comforter Set for $15 + free shipping w/ $39
+- DealNews — Vamvo 1080p Mini Projector with WiFi and Bluetooth for $60 + free shipping
+
+**not-consumer**
+
+- Wyze — Small Business Monitoring Pro
+- Wyze — Small Business Monitoring Basic
+- CamelCamelCamel — StarTech.com Juniper EX-SFP-10...cal Transceiver (EXSFP10GESRS)
+
+**pass**
+
+- Dreame — Dreame Z1 Robotic Pool Cleaner
+- DealNews — Kobalt 24V Max 2-Port Charger for $39 + free shipping
+- Wyze — Wyze Bird Feeder — Brown
+- DealNews — Nike Men's Jordan Triangle Basketball Shoes for $59 + free shipping
+- CamelCamelCamel — Serta baselogic Platinum Adjustable Base Bed Frame King
+- Techbargains — Apple AirPods Max 2 Active Noise Cancelling Wireless Headphones $429
+- Techbargains — Workpro 8-Piece Flex Head Stubby Ratcheting Wrench Set (Metric 9-17mm) $26.39
+- DealNews — MSI Cyborg Ryzen 7 260 15.6" Gaming Laptop w/ RTX 5070 for $1,199 + free shipping
+- DealNews — Lenovo Legion M410 Wireless RGB Gaming Mouse for $30 + free shipping
+- Techbargains — LEGO Icons Williams Racing FW14B & Nigel Mansell F1 Model Car Kit (799-Pieces) $40.00
+
+**replacement-part**
+
+- DealNews — Redragon K689 Wired 108-Key Gasket RGB Mechanical Gaming Keyboard for $37 + free shipping
+- Fellow — Opus 2 + Espresso Accessories Kit
+- EcoFlow — EcoFlow Remote Control (Recommended Accessory)
+- ELEGOO — Spool Holders for Centauri Carbon 2 Combo/Centauri 2 Combo (No.1-No.4)
+- Roborock — Roborock Side Brushes Replacement for Qrevo Curv 2 Flow
+- Fellow — The Series 1 + Accessories Kit
+- EcoFlow — EcoFlow GLACIER Bag (Recommended accessory)
+- Roborock — Roborock Dust Bag*6 pcs for S8 Pro Ultra, S8+, Q8 Max+, Q5 Pro+, Q5 Max+, Q55 DuoRoller+, Q5+, Q10 X5+, Q10 S5+, Q7 L5+, Q7 M5+, Q7 Series, S7 MaxV Ultra, S7 Max Ultra, S7 Pro Ultra
+- EcoFlow — EcoFlow PowerInsight Home Energy Monitor (Recommended Accessory)
+- EcoFlow — EcoFlow RIVER 3 Plus Smart Extra Battery-300 (Recommended Accessory) — 300EB
+
+**seasonal-decor**
+
+- ELEGOO — Saturn 4 Ultra Christmas Bundle — #Grey / #Grey / #Clear Red
+- Stanley — Halloween Reserve Wine Tumbler | 11 OZ — Black Magic
+- DealNews — Holiday Living 9-Foot Outdoor LED String Christmas Tree for $149 + free shipping
+- ELEGOO — Jupiter 2 Christmas Bundle — #Translucent / #Ceramic Grey / #Ceramic Grey
+- ELEGOO — Neptune 3 Pro Christmas Bundle
+- ELEGOO — Centauri 2 Combo Christmas Bundle
+- ELEGOO — Centauri Carbon 2 Combo Christmas Bundle
+- ELEGOO — Christmas TPU 72D Filament Bundle – 4 Colors
+- ELEGOO — Christmas Rapid Pla Plus Filament Bundle - 4 Colors
+- ELEGOO — Christmas Custom Filament Bundle 5 kg — Silk Gold / White / Black
+
+**stale-price**
+
+- DealNews — Rechargeable Bluetooth RIC Hearing Aids for $160 + free shipping
+- Techbargains — Hasagei Skull Cap Helmet Liner with Glasses Holes $6.49
+- CamelCamelCamel — LG 39GX950B-B 39-inch Ultragea...ED 165Hz Curved Gaming Monitor
+- CamelCamelCamel — Rough Country 3.5" Lift Kit w/...2019-2023 Chevy/GMC 1500-29532
+- Techbargains — Yurnomy Self-regulating 18ft Water Pipe Heating Cable $16.19
+- Techbargains — Tolesa 15" 6TPI Arc Edge Reciprocating Saw Blades (3-Pack) $9.98
+- Techbargains — MakeFit 12'' Filtered Dual Rain Shower Head w/ Detachable Handheld Wand $42.99
+- Techbargains — Cvlife 3.26" VG10 Damascus Foldable Pocket Knife with Clip $22.24
+- Techbargains — Keenstone 1500W 51oz Multi-Purpose Steam Cleaner $89.99
+- DealNews — Canada Weather Gear Compact Travel Umbrella for $18 + free shipping w/ $35
+
+**unvetted-drop**
+
+- CamelCamelCamel — RØDE Wireless GO (Gen 3) Compa...icrophone, 32-Bit Float, Lilac
+- CamelCamelCamel — Sigma fp Mirrorless Full-Frame Digital Camera
+- CamelCamelCamel — Leica SL3-S Mirrorless Camera (Black) #10643
+- CamelCamelCamel — SNAP CIRCUITS Breakaway Hockey STEM Tabletop Game, Ages 7+
+- CamelCamelCamel — ATN Tico 6 Thermal Imaging Cli...achment, 256x192, Coyote & Hog
+- CamelCamelCamel — Seymour Duncan Psyclone Hot Filter'Tron - Set - Nickel
+- CamelCamelCamel — CHAUVET DJ Freedom H1 IP ILS X...edding, Event & Stage Lighting
+- CamelCamelCamel — Super Mario Party Jamboree - N... Switch 2 Edition, Jamboree TV
+- CamelCamelCamel — HONEY JOY Tricycle, 5-in-1 Bab...lers Age 1.5-5 Year Old (Blue)
+- CamelCamelCamel — ALPS Mountaineering Zenith +30...eeping Bag, Regular - Gray/Red
+
+**variant-duplicate**
+
+- CamelCamelCamel — msi Maestro 500 W Black Gaming...e, Cross Platform Connectivity
+- CamelCamelCamel — Apple 2024 iMac All-in-One Des...p Computer with M4 Chip; Green
+
+</details>
+
+### Source probes
+
+The collector’s createSourceReader checked robots.txt with the project User-Agent, manual redirects, 4 MB ceiling, six concurrent requests and DealNews spacing. One attempt per probe. The DealNews queue stopped at Dell. No denied candidate retried, no retailer HTML parsed, no exception or key added. No Reddit or Slickdeals. For each successful data response I replayed that single feed through collect at 20:36 UTC with the pre-run ledger, curated prices, cached verdicts and v7 rules. Items counts raw entries, normalized counts usable offers before dedupe and pass includes games and overlaps after the store cap. Added counts passing non-game IDs absent from the private snapshot and earlier DealNews probes. A different URL can still represent the same product. Dashes mean no readable feed to measure. A robots status means the data endpoint was never requested.
+
+[DealNews RSS terms](https://www.dealnews.com/pages/rss.html) require attribution and intact feed content and links. The original XML and links stay untouched. Laptops and TVs replace hottest and travel, which had 0 non-game passes each in the baseline. The live run tried 21 feeds. See the final adjustment below. [Ben’s RSS directory](https://bensbargains.com/rss-feeds/) and [TechRadar RSS](https://www.techradar.com/how-to/techradar-rss) describe reader subscriptions. [Tom’s Hardware forum](https://forums.tomshardware.com/threads/am-i-allowed-to-republish-the-rss-feed.3700636/) discusses site reuse. No dedicated reuse terms verified for 9to5Toys, DealCatcher or The Inventory. Their candidate terms URLs returned 404. None of those publishers was enabled. A gate pass for an excluded publisher is a diagnostic, not approval of its price or usage rights.
+
+| Candidate | Status | Items | Normalized | Pass | Added | Decision |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| `https://www.dealnews.com/s504/Newegg/?rss=1` | 200 | 20 | 6 | 2 | 0 | Reject. No incremental IDs |
+| `https://www.dealnews.com/c155/Electronics/Audio-Components/Headphones/?rss=1` | 200 | 20 | 18 | 1 | 0 | Reject. No incremental IDs |
+| `https://www.dealnews.com/c143/Electronics/Audio-Components/?rss=1` | 200 | 20 | 18 | 1 | 0 | Reject. No incremental IDs |
+| `https://www.dealnews.com/c49/Computers/Laptops/?rss=1` | 200 | 20 | 16 | 9 | 2 | Keep, incremental finds |
+| `https://www.dealnews.com/c159/Electronics/TVs/?rss=1` | 200 | 20 | 12 | 2 | 1 | Keep, incremental finds |
+| `https://www.dealnews.com/s50/eBay/?rss=1` | 200 | 25 | 14 | 3 | 0 | Reject. No incremental IDs |
+| `https://www.dealnews.com/s399/Dell/?rss=1` | 406 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.dealnews.com/s716/Lenovo/?rss=1` | unrequested | — | — | — | — | Reject. Stopped after 406 |
+| `https://9to5toys.com/feed/` | 200 | 50 | 16 | 7 | 7 | Reject. Rounded/under prices and posts, no verified reuse terms |
+| `https://bensbargains.com/rss/` | 200 | 20 | 20 | 0 | 0 | Reject. No passes |
+| `https://www.bradsdeals.com/deals.xml` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.dealcatcher.com/rss` | 200 | 50 | 50 | 3 | 2 | Reject. Reuse terms unconfirmed |
+| `https://www.dealsplus.com/rss` | transport failure | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.dealighted.com/rss` | 200 | 0 | 0 | 0 | 0 | Reject. HTML instead of XML |
+| `https://theinventory.com/rss` | 200 | 50 | 47 | 3 | 3 | Reject. Reuse terms unconfirmed |
+| `https://www.techradar.com/feeds/tag/deals` | 200 | 50 | 12 | 1 | 1 | Reject. $300 price cut, not the SSD price |
+| `https://www.tomshardware.com/feeds/tag/deals` | 200 | 50 | 16 | 1 | 0 | Reject. No new non-game pass |
+| `https://www.nytimes.com/wirecutter/deals/rss/` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://gottadeal.com/rss` | robots disallow | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.lodgecastiron.com/products.json?limit=100` | 200 | 100 | 62 | 5 | 5 | Keep, incremental finds |
+| `https://www.greenpan.us/products.json?limit=100` | 200 | 100 | 78 | 6 | 6 | Keep, incremental finds |
+| `https://www.zwilling.com/products.json?limit=100` | 410 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.misen.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://kilne.com/products.json?limit=100` | 200 | 49 | 5 | 0 | 0 | Reject. No gate pass |
+| `https://www.gourmia.com/products.json?limit=100` | robots disallow | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.vitamix.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.bodum.com/products.json?limit=100` | robots disallow | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.aeropress.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.drinktrade.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.stumptowncoffee.com/products.json?limit=100` | 200 | 100 | 5 | 2 | 2 | Keep, incremental finds |
+| `https://www.deathwishcoffee.com/products.json?limit=100` | 200 | 100 | 30 | 3 | 3 | Keep, incremental finds |
+| `https://www.oxo.com/products.json?limit=100` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.puristcollective.com/products.json?limit=100` | 200 | 11 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.kleankanteen.com/products.json?limit=100` | 200 | 100 | 26 | 0 | 0 | Reject. No gate pass |
+| `https://www.simplemodern.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.hydroflask.com/products.json?limit=100` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.bioliteenergy.com/products.json?limit=100` | 200 | 92 | 18 | 2 | 2 | Keep, incremental finds |
+| `https://www.goalzero.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.nitecorestore.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.luminaid.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.snowpeak.com/products.json?limit=100` | 200 | 100 | 1 | 0 | 0 | Reject. No gate pass |
+| `https://www.kelty.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.nemoequipment.com/products.json?limit=100` | 200 | 90 | 12 | 3 | 3 | Keep, incremental finds |
+| `https://www.lifestraw.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.bruntmor.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.soundcore.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.edifier.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.skullcandy.com/products.json?limit=100` | 200 | 41 | 20 | 6 | 6 | Keep, incremental finds |
+| `https://www.jlabaudio.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.jlab.com/products.json?limit=100` | 200 | 100 | 41 | 3 | 3 | Keep, incremental finds |
+| `https://www.masterdynamic.com/products.json?limit=100` | 200 | 60 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.houseofmarley.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.anker.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.earfun.com/products.json?limit=100` | transport failure | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.shokz.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.baggu.com/products.json?limit=100` | 429 robots | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.timbuk2.com/products.json?limit=100` | 200 | 100 | 13 | 0 | 0 | Reject. No gate pass |
+| `https://www.tombihn.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.sfbags.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.fjallraven.com/products.json?limit=100` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.goruck.com/products.json?limit=100` | 200 | 100 | 10 | 2 | 2 | Keep, incremental finds |
+| `https://www.bagsmart.com/products.json?limit=100` | 200 | 100 | 49 | 6 | 6 | Keep, incremental finds |
+| `https://www.calpaktravel.com/products.json?limit=100` | 200 | 100 | 54 | 6 | 6 | Keep, incremental finds |
+| `https://www.bellroy.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.monos.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.verabradley.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.herschel.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.nomadgoods.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.aersf.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.melissaanddoug.com/products.json?limit=100` | 200 | 100 | 41 | 2 | 2 | Keep, incremental finds |
+| `https://shop.mattel.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.basicfun.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.magnatiles.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.fatbraintoys.com/products.json?limit=100` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.littletikes.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.greentoys.com/products.json?limit=100` | 200 | 54 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.radioflyer.com/products.json?limit=100` | 200 | 100 | 17 | 4 | 4 | Keep, incremental finds |
+| `https://www.toysrus.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.bobgear.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.lalo.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.hatch.co/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.gaiam.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.manduka.com/products.json?limit=100` | 200 | 100 | 17 | 0 | 0 | Reject. No gate pass |
+| `https://www.trxtraining.com/products.json?limit=100` | 200 | 100 | 47 | 1 | 1 | Reject. Mixed subscriptions and training, one physical pass |
+| `https://www.spri.com/products.json?limit=100` | robots disallow | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.sunnyhealthfitness.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.bala.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.hydrow.com/products.json?limit=100` | 429 robots | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.titan.fitness/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.repfitness.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.walkingpad.com/products.json?limit=100` | 200 | 79 | 49 | 6 | 6 | Keep, incremental finds |
+| `https://www.yosudabikes.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.prosourcefit.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.fitbit.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.buffy.co/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.tuftandneedle.com/products.json?limit=100` | 200 | 98 | 17 | 2 | 2 | Keep, incremental finds |
+| `https://www.bollandbranch.com/products.json?limit=100` | 301 | — | — | — | — | Reject. Redirect refused |
+| `https://www.casper.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.leesa.com/products.json?limit=100` | 200 HTML | — | — | — | — | Reject. Not JSON |
+| `https://www.eufy.com/products.json?limit=100` | robots disallow | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.levoit.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.vesync.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.bissell.com/products.json?limit=100` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.vacmaster.com/products.json?limit=100` | 301 | — | — | — | — | Reject. Redirect refused |
+| `https://www.sharkninja.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.ninjakitchen.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.cosori.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.cuisinart.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.breville.com/products.json?limit=100` | 302 | — | — | — | — | Reject. Redirect refused |
+| `https://www.espressoparts.com/products.json?limit=100` | 200 | 100 | 23 | 0 | 0 | Reject. No gate pass |
+| `https://www.wholelattelove.com/products.json?limit=100` | 200 | 99 | 2 | 0 | 0 | Reject. No gate pass |
+| `https://www.seattlecoffeegear.com/products.json?limit=100` | 200 | 100 | 22 | 0 | 0 | Reject. No gate pass |
+| `https://www.beanbox.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.corkcicle.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.ember.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.puraclenz.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.canopy.co/products.json?limit=100` | 530 robots | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.brookstone.com/products.json?limit=100` | 200 | 100 | 20 | 4 | 4 | Reject. Multi-brand catalog, ambiguous product names |
+| `https://www.nutribullet.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.blendjet.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.instantpot.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.getquip.com/products.json?limit=100` | 200 | 100 | 2 | 0 | 0 | Reject. No gate pass |
+| `https://www.therabody.com/products.json?limit=100` | 200 | 100 | 0 | 0 | 0 | Reject. No qualifying markdown |
+| `https://www.skiphop.com/products.json?limit=100` | 301 robots | — | — | — | — | Reject. Redirect refused |
+| `https://www.hape.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.learningresources.com/products.json?limit=100` | 403 robots | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.gracobaby.com/products.json?limit=100` | 403 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.chiccousa.com/products.json?limit=100` | 404 | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.eastpak.com/products.json?limit=100` | 403 robots | — | — | — | — | Reject. Unavailable or denied |
+| `https://www.bellabeat.com/products.json?limit=100` | 302 robots | — | — | — | — | Reject. Redirect refused |
+
+### Gate and display changes
+
+- The existing optional Deal.tags and Deal.cleanTitle contract is unchanged. tagById and TAGS expose 146 bilingual records with optional search synonyms, separate from the category-specific matchers. The matcher uses title boundaries, cuts off compatibility targets, suppresses accessory matches and returns up to four slugs. The pipeline rebuilds both display fields even for reused offers and omits empty or unchanged values. The source title still drives identity, classification, history and syndication.
+- The sample found appliances in otros, a pool cleaner classed as apparel because of bonus sunglasses, multipacks treated as food and a keyboard treated as a spare gasket. Product-specific categories and narrower part and seasonal rules fix those paths. The price parser ignores the bonus card in a Meta glasses bundle ($254 item, $50 card), while an actual eGift card remains excluded. Manufacturer recognition now includes the sampled cameras, tools and appliances and new catalogs. Tier lookup uses one compiled expression. Interest, brand tiers, age limits, price floor, observed and claimed cutoffs, and publication caps are unchanged. A fixed category may still fail on other evidence. The Z1 Pro giveaway variant had a flat ledger.
+- RSS uses the structured DealNews price or the headline first. The description fallback requires an isolated sale amount parsed by the existing parser. Ambiguous offers, shipping thresholds, coupon amounts and list-only prices stay out.
+- Explicit text deadlines are checked before ledger insertion and carry-over publication. Date-only US offers include the last Pacific day. A missing year is resolved near publication. No relative countdown is guessed. Only a complete successful refresh can count an absent ID from that same source’s previously reused rows as removed.
+- Consumer rows are compared by currency, product identity, full normalized titles with colors removed, and near-priced model matches. The old four-word prefix merged unrelated configurations. Sizes, capacities and condition remain significant. A truncated title also requires price agreement. For example, two $1,349 iMac colors collapsed but a different $1,549 ASIN with the same abbreviated display head remains because the feed obscures the configuration. SeenIn counts distinct current sources. Eligible winners favor observed references, direct links and stronger evidence. Each keeps its own price, link and history. Games retain the Steam/GOG identity rules.
+- Gate accounting now includes repeated pages, game merges, dated text exclusions, verified unavailable prices and missing reused offers. A missing prior carry-over increases the denominator by one. This explains why v7 considered is not directly comparable with v6 considered.
+
+### Verification and published results
+
+One live `npm run deals` at 2026-12-15 20:44:30.655 UTC finished in **49.96 seconds** including npm startup (240 s budget). The slowest source took 45.133 s (90 s limit). 76 data requests across 44 sources, 43 fully successful, no carry-over. DealNews retained 416 normalized offers from 20 feeds. Request 21, `https://www.dealnews.com/s1009/Kohls/?rss=1`, returned 406. No usable items or passes on that request. Removed Kohl’s afterward and tested the 20-feed queue with fixtures. No retry or second live run. The laptop feed supplied two published offers and the TV feed one. The 15 new brand catalogs supplied 58. No extra publisher enabled.
+
+3,536 normalized inputs, 3,535 unexpired fresh rows recorded privately, 3,248 rejections and 288 published. **228 non-games, up 82 (56.2%)**. 86 new non-game IDs and 4 gone. The 60 game slots stayed full. This compares two different live snapshots, so feed turnover is part of the change. Cache-only classification reused 16 and made zero new classifications. The current file measured 446,261 bytes. It matched the daily archive byte for byte. All 288 IDs were distinct, all published titles matched a collected row, all generated display fields matched recomputation, no published text deadline was past and rejection counts balanced. No non-game winner had two sources on this run, so cross-source preference and recovery from a failed source were verified with fixtures.
+
+| Category (zero in both omitted) | v6 | v7 | Change |
+| --- | ---: | ---: | ---: |
+| cocina | 11 | 26 | +15 |
+| deporte | 5 | 16 | +11 |
+| electronica | 43 | 64 | +21 |
+| herramientas | 11 | 14 | +3 |
+| hogar | 5 | 12 | +7 |
+| informatica | 48 | 50 | +2 |
+| jardin | 1 | 2 | +1 |
+| juguetes | 11 | 17 | +6 |
+| motor | 1 | 1 | 0 |
+| muebles | 1 | 1 | 0 |
+| ocio | 2 | 2 | 0 |
+| oficina | 0 | 2 | +2 |
+| otros | 2 | 1 | -1 |
+| ropa | 4 | 19 | +15 |
+| salud | 0 | 1 | +1 |
+| servicios | 1 | 0 | -1 |
+| videojuegos | 60 | 60 | 0 |
+
+| Publisher or catalog | v6 | v7 | Change |
+| --- | ---: | ---: | ---: |
+| 8BitDo | 1 | 1 | 0 |
+| AOOSTAR | 0 | 0 | 0 |
+| Allbirds | 1 | 1 | 0 |
+| BAGSMART | 0 | 6 | +6 |
+| BioLite | 0 | 2 | +2 |
+| CALPAK | 0 | 6 | +6 |
+| CamelCamelCamel | 16 | 19 | +3 |
+| CheapShark | 17 | 18 | +1 |
+| Cotopaxi | 0 | 0 | 0 |
+| DealNews | 34 | 48 | +14 |
+| Death Wish Coffee | 0 | 3 | +3 |
+| Dreame | 4 | 4 | 0 |
+| ELEGOO | 2 | 2 | 0 |
+| EcoFlow | 2 | 2 | 0 |
+| Epic | 0 | 0 | 0 |
+| Fellow | 0 | 0 | 0 |
+| GMKtec | 1 | 1 | 0 |
+| GOG | 23 | 23 | 0 |
+| GORUCK | 0 | 2 | +2 |
+| GreenPan | 0 | 6 | +6 |
+| HexClad | 2 | 2 | 0 |
+| JLab | 0 | 3 | +3 |
+| Jackery | 0 | 0 | 0 |
+| Keychron | 0 | 0 | 0 |
+| Lodge Cast Iron | 0 | 5 | +5 |
+| Melissa & Doug | 0 | 2 | +2 |
+| Minisforum | 0 | 0 | 0 |
+| NEMO Equipment | 0 | 3 | +3 |
+| Ooni | 1 | 1 | 0 |
+| Our Place | 0 | 0 | 0 |
+| Radio Flyer | 0 | 4 | +4 |
+| Roborock | 2 | 2 | 0 |
+| Rumpl | 0 | 0 | 0 |
+| Satechi | 0 | 0 | 0 |
+| Skullcandy | 0 | 6 | +6 |
+| Stanley | 3 | 3 | 0 |
+| Steam | 17 | 16 | -1 |
+| Stumptown Coffee | 0 | 2 | +2 |
+| Techbargains | 75 | 83 | +8 |
+| Tuft & Needle | 0 | 2 | +2 |
+| Twelve South | 3 | 2 | -1 |
+| WalkingPad | 0 | 6 | +6 |
+| Wild One | 0 | 0 | 0 |
+| Wyze | 2 | 2 | 0 |
+
+### Tag measurement and title examples
+
+The hand-labeled fixture `tests/fixtures/v7-tags.json` includes all 146 baseline non-game passes and 81 more real titles, including accessories, partial names and negative examples. It uses their original v6 categories. Micro precision was 197 correct assignments / 197 emitted **(100%)**, title coverage 174 / 227 **(76.7%)**, and tag recall 197 / 202 **(97.5%)**. Five omissions came from old category assignments. This is a development sample, not an independent accuracy estimate. Live non-game coverage was 185 / 228 **(81.1%)**, 201 assignments across 77 tags. 143 non-game titles got a display alternative. Multiple prices can remain where the other amount names a variant, delivery threshold or bundle benefit.
+
+| Source title | cleanTitle |
+| --- | --- |
+| ASUS ProArt Display PA32UCX-PK...ible with Laptop & Mac Monitor | ASUS ProArt Display PA32UCX-PK |
+| RoyalBaby NEO Sport Kids Bike ... Girls Ages 5-9 Years, Marroon | RoyalBaby NEO Sport Kids Bike · Ages 5-9 |
+| RØDE Wireless GO (Gen 3) Compa...icrophone, 32-Bit Float, Lilac | RØDE Wireless GO (Gen 3) |
+| Leica SL3-S Mirrorless Camera (Black) #10643 | Leica SL3-S Mirrorless Camera (Black) |
+| MSI Crosshair 16" Intel Core i7-14650HX QHD 240Hz Gaming Laptop (16GB/512GB) with NVIDIA GeForce RTX 5070 $1199 | MSI Crosshair 16" Intel Core i7-14650HX QHD 240Hz Gaming Laptop (16GB/512GB) with NVIDIA GeForce RTX 5070 |
+| Hot Wheels GMH39-987D Premium ...ini Cars, Ages 3 and Up, Multi | Hot Wheels GMH39-987D Premium · Ages 3 and Up |
+| Samsung Odyssey G3 27" IPS FHD 200Hz Gaming Monitor $129.99 | Samsung Odyssey G3 27" IPS FHD 200Hz Gaming Monitor |
+| LG TurboWash 360 Stackable Front-Load Washer w/ Steam Cycle for $999 + $39 delivery | LG TurboWash 360 Stackable Front-Load Washer w/ Steam Cycle + $39 delivery |
+| The North Face Men's Tekware Jacket for $49 + free shipping w/ $89 | The North Face Men's Tekware Jacket + free shipping w/ $89 |
+| Apple Watch SE 3 GPS 40mm Smartwatch W/ Heart Rate Monitor $179.00 | Apple Watch SE 3 GPS 40mm Smartwatch W/ Heart Rate Monitor |
+| Open-Box Philips 60PQL7456/F7 60" 4K HDR UHD Google Smart TV for $107 + free shipping | Open-Box Philips 60PQL7456/F7 60" 4K HDR UHD Google Smart TV |
+| Refurb Unlocked Samsung Galaxy Z Fold7 512GB Phone for $640 + free shipping | Refurb Unlocked Samsung Galaxy Z Fold7 512GB Phone |
+| Beats Studio Pro Wireless Noise Cancelling Over-Ear Headphones for $149 + free shipping w/ Prime | Beats Studio Pro Wireless Noise Cancelling Over-Ear Headphones (free shipping w/ Prime) |
+| LEGO Ideas Tuxedo Cat 1,710-Piece Building Set for $80 + free shipping | LEGO Ideas Tuxedo Cat 1,710-Piece Building Set |
+| KitchenAid 1450W Fully Automatic Espresso Machine (15-Bar) $575.99 | KitchenAid 1450W Fully Automatic Espresso Machine (15-Bar) |
+
+Verified `npm test` (458 tests, 27 files, including the updated queue checks) and `npm run typecheck:lib`. Vitest needed access outside the sandbox to load esbuild’s configuration. No Nuxt commands, browser, deployment, CI, authenticated model calls or retailer price checks. No dependency or UI edits. The pipeline alone wrote generated data.
+
+**New gate slugs** (live counts) are `product-duplicate` (141), `expired-offer` (1), `source-removed` (0) and `price-unavailable` (0). Existing `variant-duplicate` (15) and `middleman-duplicate` (0) still apply.
+
+### Review changes (2026-12-15)
+
+The seasonal rule's exception for one Halloween wine tumbler was removed: an exception for a single product is not a rule. `cleanTitle` also drops a single letter left by a publisher's cut. The published files above predate both.

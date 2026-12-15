@@ -623,3 +623,5 @@ Bugs found on the way, all three older than this round:
 - `router.replace({ query })` without a path resolves an alias to its original record, so any filter on `/en/` sent the reader to the Spanish page. Always pass `path: route.path`; `tests/ui-navigation.test.ts` checks it.
 - The home page could scroll sideways: screen-reader text inside the carousel escaped a track that was not positioned.
 - Photos were cropped: the frame's grid row grew to the picture's height.
+
+Search previews use the same scope as the results. When finds without a direct store link are hidden, the status line offers them ("Show 6 more without a direct store link"). New gate reasons from the v7 pipeline are labelled in `utils/deal.ts`.

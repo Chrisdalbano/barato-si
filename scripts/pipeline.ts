@@ -1,3 +1,5 @@
+import { cleanTitle, expiredOffer, missingCarryovers } from '../lib/cleanup.ts'
+import { tagsOf } from '../lib/tags.ts'
 import { topicsOf } from '../lib/topics.ts'
 import { categorize } from '../lib/categorize.ts'
 import { productKey, brandOf, isDirect } from '../lib/identity.ts'
@@ -103,40 +105,69 @@ export async function collect(sources: Source[], read: (source: Source, context?
       if (r.status === 'fulfilled') { deals.push(...r.value.deals); outcomes.push(r.value.outcome) }
       else outcomes.push({ name: sources[i]!.name, ok: false, count: 0, requests: 0, ms: 0, direct: !!sources[i]!.direct, error: 'Source task rejected', errorEs: 'No se pudo consultar la fuente.' })
     })
-    const fresh = [...deals]
+    const removed = missingCarryovers(options.latest, outcomes, deals)
+    const fresh = deals.filter(d => !expiredOffer(d, now))
     const ledger = options.ledger || emptyLedger(now)
     const merged = mergeLedger(ledger, fresh, now)
     options.onLedger?.(merged)
     carryOver(outcomes, deals, options.latest, now, options.reuseWindow ?? 14 * 3600000)
+    const active = deals.filter(d => !expiredOffer(d, now))
     const old = new Map(previous.map(d => [d.id, d]))
     const seenIn = new Map<string, Set<string>>()
-    for (const d of deals) {
+    for (const d of active) {
       d.productKey = productKey(d)
       const key = d.productKey + ':' + d.currency
       if (!seenIn.has(key)) seenIn.set(key, new Set())
       seenIn.get(key)!.add(d.source)
     }
-    for (const d of deals) {
+    for (const d of active) {
       d.category = categorize(d.title, d.category, d.store)
       d.productKey = productKey(d)
       d.brand = brandOf(d.title)
       d.direct = isDirect(d)
       d.seenIn = [...seenIn.get(d.productKey + ':' + d.currency)!]
-      d.reference = resolveReference(d, deals, ledger, options.curated || [], now)
+      d.reference = resolveReference(d, active, ledger, options.curated || [], now)
       d.referenceDiscountPct = d.reference ? Math.max(0, Math.round((1-d.price/d.reference.price)*10000)/100) : null
       const history = options.ledger ? ledgerHistory(d, ledger, now) : old.get(d.id)?.history
       delete d.history
       if (history) d.history = history
       Object.assign(d, scoreDeal(d, now, history))
     }
-    const classified = await classify(dedupe(deals), options.env || {}, now, options.cache, options.fetcher, runSignal)
+    // Preserve competing consumer offers until the gate can compare evidence.
+    // Repeated pages of one feed should only occupy one classifier slot per id.
+    const distinct = new Map<string, Deal>()
+    for (const d of active) {
+      const key = d.source + ':' + d.currency + ':' + d.id
+      if (!distinct.has(key) || distinct.get(key)!.score < d.score) distinct.set(key, d)
+    }
+    const unique = [...distinct.values()]
+    const inputs = [...dedupe(unique.filter(isGame)), ...unique.filter(d => !isGame(d))]
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    const classified = await classify(inputs, options.env || {}, now, options.cache, options.fetcher, runSignal)
     options.onCache?.(classified.cache)
-    const all = await verifyCandidates(dedupe(classified.deals.map(d => ({ ...d, ...scoreDeal(d, now) }))), read, now, runSignal)
+    const all = await verifyCandidates(classified.deals.map(d => ({ ...d, ...scoreDeal(d, now) })), read, now, runSignal)
     options.onCollected?.(fresh)
     const { kept, gate } = applyGate(all, now)
+    // Include eliminations before the gate in both sides of its accounting.
+    for (const [reason, count] of [
+      ['expired-offer', deals.length - active.length],
+      ['source-removed', removed.length],
+      ['product-duplicate', active.length - inputs.length],
+      ['price-unavailable', inputs.length - all.length],
+    ] as const) if (count) {
+      gate.considered += count
+      gate.rejected += count
+      gate.byReason[reason] = (gate.byReason[reason] || 0) + count
+    }
     const today = now.toISOString().slice(0, 10)
     for (const d of kept) {
       // Rebuild even on carry-over. Only the fresh collection entered today's ledger.
+      delete d.tags
+      delete d.cleanTitle
+      const tags = tagsOf(d)
+      if (tags.length) d.tags = tags
+      const title = cleanTitle(d.title)
+      if (title !== d.title) d.cleanTitle = title
       delete d.series
       delete d.topics
       const key = d.productKey!, entry = merged.products[key]

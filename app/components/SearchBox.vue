@@ -28,7 +28,8 @@ const readLabel = computed(() => (typed.value.trim() && read.value.structured
 const facets = computed(() => suggestTerms(typed.value, terms.value))
 const finds = computed(() => {
   if (typed.value.trim().length < 2) return []
-  const hits = applyFilters(props.deals, filtersFromQuery({ ...asQuery(read.value.patch), juegos: '1', intermediarios: '1' }, false, props.directDefault))
+  // The same rows Enter would show, so nothing offered here disappears afterwards.
+  const hits = applyFilters(props.deals, filtersFromQuery({ ...asQuery(read.value.patch), ...wider(read.value.patch) }, props.hideGames, props.directDefault))
   return (hits.length ? hits : matchText(props.deals, typed.value)).slice(0, 5)
 })
 type Option = { id: string } & ({ kind: 'read' } | { kind: 'term'; term: Term } | { kind: 'deal'; deal: DealView })
@@ -43,10 +44,13 @@ const KIND = computed(() => ({ etiqueta: t.value.panel.product, cat: t.value.pan
 
 function asQuery(patch: SearchPatch) { return Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== null)) as Record<string, string | string[]> }
 /** Widen to indirect links or games only when the default list would come back empty. */
-function send(patch: SearchPatch) {
+function wider(patch: SearchPatch): Record<string, string> {
   const count = (extra: Record<string, string>) => applyFilters(props.deals, filtersFromQuery({ ...asQuery(patch), ...extra }, props.hideGames, props.directDefault)).length
-  const wider: Record<string, string>[] = [{}, { intermediarios: '1' }, { juegos: '1' }, { intermediarios: '1', juegos: '1' }]
-  const extra = wider.find(x => count(x) > 0) ?? {}
+  const scopes: Record<string, string>[] = [{}, { intermediarios: '1' }, { juegos: '1' }, { intermediarios: '1', juegos: '1' }]
+  return scopes.find(x => count(x) > 0) ?? {}
+}
+function send(patch: SearchPatch) {
+  const extra = wider(patch)
   open.value = false
   typed.value = patch.q as string | null ?? ''
   emit('search', { ...patch, ...extra })
