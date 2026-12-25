@@ -1,7 +1,7 @@
 # barato.si — barato, sí
 
 ## English
-barato.si is a daily index of the deepest US discounts and possible price errors, with the evidence behind each score. Free JSON API, no authentication, scheduled every three hours at minute 17 UTC. Delivery can vary. Last update 2026-12-25T23:35:03.148Z. The site is in Spanish at / and in English at /en (/en/price-errors, /en/archive, /en/stores, /en/api, /en/si).
+barato.si is a daily index of the deepest US discounts and possible price errors, with the evidence behind each score. Free JSON API, no authentication, scheduled every three hours at minute 17 UTC. Delivery can vary. Last update 2026-12-25T23:36:28.531Z. The site is in Spanish at / and in English at /en (/en/price-errors, /en/archive, /en/stores, /en/api, /en/si).
 Endpoints: /api/deals.json (version 3, up to 400 deals, error candidates first, then depth of the cut and interest with stores and categories interleaved, at most 60 games last), /api/errors.json (errorScore >= 40, may be empty; plus recent: past candidates from the published 30-day archives, and nearest: today's 5 highest scores below 40, which are not errors), /api/highlights.json (carousel slots, each with its rule stated in noteEn), /api/oracle.json (the .si oracle), /api/deals/YYYY-MM-DD.json, /api/index.json. Daily RSS at https://barato.si/en/feed.xml and possible errors at https://barato.si/en/errors.xml. The week at /api/week.json and https://barato.si/en/week.xml (page at /en/week). One RSS feed per category and per store: /feeds/categoria/<spanish slug>.xml and /feeds/tienda/<slug>.xml, listed below; their text is Spanish.
 Each deal may include series (up to 30 observed daily lows, with gaps), topics, errorSignalsEn and ai.noteEn. Older entries can lack English evidence.
 https://barato.si/en/topic/clearance/ — Clearance. The source says clearance, open box, closeout, last chance or final sale.
@@ -15,7 +15,7 @@ Cite barato.si and the original source. Cache responses; one request every three
 
 ## Español
 Ofertas y posibles errores de precio con evidencia. API JSON gratuita, sin autenticación.
-Actualización UTC: 2026-12-25T23:35:03.148Z. Programación: cada tres horas, en el minuto 17 UTC. La hora de publicación puede variar.
+Actualización UTC: 2026-12-25T23:36:28.531Z. Programación: cada tres horas, en el minuto 17 UTC. La hora de publicación puede variar.
 
 ## Endpoints
 https://barato.si/api/deals.json — versión 3, hasta 400 ofertas. Orden editorial: candidatos a error de precio primero, después profundidad de la rebaja, interés y enlaces directos, alternando tiendas y categorías; videojuegos al final (60 como máximo).
@@ -37,8 +37,8 @@ https://barato.si/feeds/categoria/videojuegos.xml — Videojuegos (60)
 https://barato.si/feeds/categoria/informatica.xml — Informática (42)
 https://barato.si/feeds/categoria/herramientas.xml — Herramientas (22)
 https://barato.si/feeds/categoria/cocina.xml — Cocina (18)
+https://barato.si/feeds/categoria/ropa.xml — Ropa (11)
 https://barato.si/feeds/categoria/juguetes.xml — Juguetes (10)
-https://barato.si/feeds/categoria/ropa.xml — Ropa (10)
 https://barato.si/feeds/categoria/deporte.xml — Deporte (6)
 https://barato.si/feeds/categoria/hogar.xml — Hogar (5)
 https://barato.si/feeds/categoria/otros.xml — Otros (2)
@@ -58,11 +58,11 @@ https://barato.si/feeds/tienda/calpak.xml — CALPAK (6)
 https://barato.si/feeds/tienda/stanley.xml — Stanley (6)
 https://barato.si/feeds/tienda/wyze.xml — Wyze (6)
 https://barato.si/feeds/tienda/satechi.xml — Satechi (5)
+https://barato.si/feeds/tienda/allbirds.xml — Allbirds (3)
 https://barato.si/feeds/tienda/ebay.xml — eBay (3)
 https://barato.si/feeds/tienda/jlab.xml — JLab (3)
 https://barato.si/feeds/tienda/lodge-cast-iron.xml — Lodge Cast Iron (3)
 https://barato.si/feeds/tienda/woot.xml — Woot (3)
-https://barato.si/feeds/tienda/allbirds.xml — Allbirds (2)
 https://barato.si/feeds/tienda/cotopaxi.xml — Cotopaxi (2)
 https://barato.si/feeds/tienda/keychron.xml — Keychron (2)
 https://barato.si/feeds/tienda/stacksocial-com.xml — stacksocial.com (2)
